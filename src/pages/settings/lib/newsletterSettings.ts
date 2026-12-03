@@ -1,0 +1,25 @@
+export interface NewsletterSettingsForm {
+  defaultSlots: string[];
+  durationMin: number;
+}
+
+export const MIN_SLOTS = 1;
+export const MAX_SLOTS = 6;
+export const MIN_DURATION = 15;
+export const MAX_DURATION = 240;
+
+const SLOT_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export const isValidSlot = (s: string): boolean => SLOT_RE.test(s);
+
+export const normalizeSlots = (slots: readonly string[]): string[] => [...slots].sort();
+
+export function validateNewsletterSettings(f: NewsletterSettingsForm): { slots?: string; durationMin?: string } {
+  const e: { slots?: string; durationMin?: string } = {};
+  if (f.defaultSlots.length < MIN_SLOTS) e.slots = 'Cần ít nhất 1 khung giờ';
+  else if (f.defaultSlots.length > MAX_SLOTS) e.slots = `Tối đa ${MAX_SLOTS} khung giờ`;
+  else if (f.defaultSlots.some((s) => !isValidSlot(s))) e.slots = 'Giờ phải có dạng HH:mm (24h), ví dụ 07:00';
+  else if (new Set(f.defaultSlots).size !== f.defaultSlots.length) e.slots = 'Khung giờ bị trùng';
+  if (!Number.isInteger(f.durationMin) || f.durationMin < MIN_DURATION || f.durationMin > MAX_DURATION) e.durationMin = `Từ ${MIN_DURATION} đến ${MAX_DURATION} phút`;
+  return e;
+}

@@ -1,0 +1,153 @@
+import { fromLocalInput } from '@/lib/time';
+import { parseDateCell, parseTimeCell, splitTeams } from '@/lib/scheduleParsing';
+import { norm } from '@/pages/matches/lib/pure';
+import { makeSyncKey } from './syncKey';
+import type { GridCell, ParsedScheduleRow, ScheduleParseResult, SheetGrid, SkippedRow } from './types';
+
+const DEFAULT_DURATION_MIN = 120;
+const DAY_MIN = 24 * 60;
+/** Share of header-column cells that must be yellow (and the title cell too) for a row to be HOT. */
+export const HOT_YELLOW_RATIO = 0.6;
+
+type Field = 'competition' | 'stage' | 'title' | 'date' | 'weekday' | 'start' | 'end' | 'channel';
+
+const toMin = (hhmm: string): number => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+/** Minutes from start to end; end <= start means it crosses midnight. */
+export function durationMinutes(start: string, end: string | null): number {
+  if (!end) return DEFAULT_DURATION_MIN;
+  const diff = toMin(end) - toMin(start);
+  return diff > 0 ? diff : diff + DAY_MIN;
+}
+
+function fieldFor(header: string): Field | null {
+  const n = norm(header);
+  if (n === 'giai dau') return 'competition';
+  if (n === 'tran' || n === 'tran dau') return 'title';
+  if (n === 'ngay') return 'date';
+  if (n === 'thu') return 'weekday';
+  if (n.startsWith('vong') || n.startsWith('bang')) return 'stage';
+  if (n.startsWith('thoi gian bat dau') || n === 'gio bat dau') return 'start';
+  if (n.startsWith('thoi gian ket thuc') || n === 'gio ket thuc') return 'end';
+  if (n.startsWith('kenh')) return 'channel';
+  return null;
+}
+
+/** Header row = row having both a "Giải đấu" and a "Trận" cell. Returns row index or -1. */
+export function findHeaderRow(grid: SheetGrid): number {
+  return grid.findIndex((row) => {
+    const ns = row.map((c) => norm(c.text));
+    return ns.includes('giai dau') && ns.some((n) => n === 'tran' || n === 'tran dau');
+  });
+}
+
+/** "Thứ 7" -> 6, "Thứ 2" -> 1, "Chủ nhật"/"CN" -> 0 (JS getUTCDay numbering). null if unreadable. */
+export function parseWeekday(s: string): number | null {
+  const n = norm(s);
+  if (n === 'cn' || n.startsWith('chu nhat')) return 0;
+  const m = n.match(/^(?:thu\s*)?([2-7])$/);
+  return m ? Number(m[1]) - 1 : null;
+}
+
+/** First date on/after `prev` (within 7 days) whose weekday is `wd`; same date if it already matches. */
+export function inferDateFrom(prev: string, wd: number): string {
+  const base = new Date(`${prev}T00:00:00Z`);
+  const delta = (wd - base.getUTCDay() + 7) % 7;
+  return new Date(base.getTime() + delta * 86_400_000).toISOString().slice(0, 10);
+}
+
+export function parseSchedule(grid: SheetGrid): ParsedScheduleRow[] {
+  return parseScheduleDetailed(grid).rows;
+}
+
+export function parseScheduleDetailed(grid: SheetGrid): ScheduleParseResult {
+  const empty: ScheduleParseResult = { rows: [], skipped: [] };
+  const h = findHeaderRow(grid);
+  if (h < 0) return empty;
+  // column A holds the merged banner text, not a real header
+  const headers = grid[h].map((c, i) => (i === 0 ? 'STT' : c.text.trim()));
+  const col: Partial<Record<Field, number>> = {};
+  headers.forEach((t, i) => {
+    const f = i === 0 ? null : fieldFor(t);
+    if (f && col[f] === undefined) col[f] = i;
+  });
+  if (col.competition === undefined || col.title === undefined || col.date === undefined || col.start === undefined) {
+    return empty;
+  }
+
+  const headerCols = headers.map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
+  const isHotRow = (cells: GridCell[]): boolean => {
+    if (!cells[col.title!]?.yellow) return false;
+    const yellow = headerCols.filter((i) => cells[i]?.yellow).length;
+    return yellow / headerCols.length >= HOT_YELLOW_RATIO;
+  };
+
+  const out: ParsedScheduleRow[] = [];
+  const skipped: SkippedRow[] = [];
+  let lastDate: string | null = null;
+  for (let r = h + 1; r < grid.length; r++) {
+    const cells = grid[r];
+    const get = (f: Field): string => (col[f] === undefined ? '' : (cells[col[f]!]?.text ?? '').trim());
+    const title = get('title');
+    const competition = get('competition');
+    const rawDate = get('date');
+    const time = parseTimeCell(get('start'));
+    const raw = cells.map((c) => c.text.trim());
+    if (raw.every((t, i) => i === 0 || !t)) continue; // blank row (only STT)
+    const skip = (reason: string) => skipped.push({ sheetRow: r + 1, reason, raw });
+    let date = parseDateCell(rawDate);
+    let dateInferred = false;
+    if (!rawDate) {
+      // vertically merged date cell: infer from previous dated row + weekday
+      const wd = parseWeekday(get('weekday'));
+      if (lastDate && wd !== null) {
+        date = inferDateFrom(lastDate, wd);
+        dateInferred = true;
+      } else {
+        skip(lastDate ? 'Thiếu ngày và không đọc được thứ' : 'Thiếu ngày và không có dòng trước để suy ra');
+        continue;
+      }
+    }
+    if (!title || !competition) {
+      skip('Thiếu giải đấu hoặc tên trận');
+      continue;
+    }
+    if (!date) {
+      skip(`Ngày không hợp lệ: "${rawDate}"`);
+      continue;
+    }
+    if (!time) {
+      skip('Thiếu hoặc sai giờ bắt đầu');
+      continue;
+    }
+    lastDate = date;
+
+    const teams = splitTeams(title);
+    const meta: Record<string, string> = {};
+    headers.forEach((key, i) => {
+      const v = cells[i]?.text.trim();
+      if (key && v) meta[key] = v;
+    });
+
+    out.push({
+      sheetRow: r + 1,
+      competition,
+      title,
+      home: teams?.[0],
+      away: teams?.[1],
+      date,
+      ...(dateInferred ? { dateInferred: true } : {}),
+      time,
+      startAt: fromLocalInput(date, time),
+      durationMin: durationMinutes(time, parseTimeCell(get('end'))),
+      channel: get('channel') || undefined,
+      hot: isHotRow(cells),
+      meta,
+      syncKey: makeSyncKey(competition, date, title),
+    });
+  }
+  return { rows: out, skipped };
+}

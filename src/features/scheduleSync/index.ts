@@ -1,0 +1,10 @@
+export { reconcile, DATE_FALLBACK_DAYS } from './reconcile';
+export { applyPlan, syncRows, SPORT_RULES } from './apply';
+export { useSyncStatus } from './syncStatus';
+export { SYNC_INTERVAL_MS } from './syncConfig';
+export const SOFT_LOCK_MS = 4 * 60_000;
+export const runScheduleSync = (...a: Parameters<typeof import('./runSync').runScheduleSync>) => import('./runSync').then((m) => m.runScheduleSync(...a));
+export { useScheduleSync } from './useScheduleSync';
+export { SyncNowButton } from './SyncNowButton';
+export { ignoreSyncKey, getIgnoredKeys } from './tombstone';
+export { findMergeCandidates, indexMergeCandidates, mergeMatches, MERGE_MIN_SIMILARITY } from './mergeCandidates';

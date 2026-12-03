@@ -1,0 +1,83 @@
+# Tiến độ triển khai TV360 Hub Content
+
+Main agent cập nhật file này sau mỗi mốc để session mới / sau nén context đọc lại và tiếp tục ngay.
+
+## Phase 1 — Dọn tab + avatar giải đấu
+- [x] Bỏ tab /tasks, /publishing khỏi nav + routes (redirect về "/"), gỡ link nội bộ. Giữ nguyên data/types/page files.
+- [x] Avatar giải đấu: `src/lib/imageUpload.ts`, `src/components/shared/CompetitionAvatar.tsx`, `src/pages/competitions/components/CompetitionAvatarEditor.tsx`, migration `0004_brand_assets_storage.sql`.
+- [x] Dọn link /tasks ở `CompetitionDetailPage.tsx` + `vite.config.ts` dùng `vitest/config` (đã kiểm tra trên đĩa).
+- [x] Review cuối Phase 1 (opus) — 4 finding: 2 chỗ task chưa bị chặn theo flag, đặt tên file WEBP, logo http:// cũ bị chặn. [x] Đã sửa cả 4 (176 test pass): chặn task cả ở import CSV + ẩn badge/tab "Mẫu đầu việc"; WEBP/PNG đặt tên đúng; logo http:// cũ chỉ kiểm khi đổi (preview vẫn hiện http — chấp nhận, rủi ro thấp). Giới hạn data: URL ~300KB đang làm kèm việc sửa parser.
+- [x] Lượt sửa gộp xong — typecheck sạch, 115 test pass. Chưa có test component cho chặn-khi-upload / https-only / ẩn UI task. Gồm:
+  - Bỏ SVG khỏi bucket `brand-assets` (hoặc convert sang PNG trước khi upload).
+  - SVG chỉ có viewBox → width 0 → canvas 1x1: fallback 256px.
+  - Resize 256px trước khi upload ở Supabase mode.
+  - Khóa nút "Xóa ảnh" khi đang upload.
+  - URL ảnh chỉ nhận https.
+  - WP7 trong spec Phase 2: tắt tự tạo đầu việc + nhắc hạn đầu việc, ẩn nhóm "Đầu việc" trong Settings (user đã đồng ý).
+  - Cộng thêm finding từ review opus.
+- [ ] Để sau (LOW): xóa ảnh cũ trong Storage khi đổi/xóa avatar.
+
+## Phase 2 — Lịch Highlights sync Google Sheet
+Spec: `docs/specs/phase2-highlights.md`. Thứ tự WP0 → {WP1, WP3, WP7} → {WP2, WP4, WP5, WP6}.
+- [x] WP7 (tắt đầu việc) — đã làm trong lượt sửa gộp Phase 1.
+- [x] WP0 Foundation — typecheck sạch, 120 test pass. Migration `0005_highlights_sync.sql` CHƯA chạy thử trên DB thật (chờ Supabase). Lệch spec: không thêm audit trigger (audit làm ở client); thêm trigger xóa mềm content_links khi xóa trận; adapter không cần sửa.
+- [x] WP1 Fetch & parse — 169 test pass. syncKey = cyrb53 (không phải sha1). Fallback gviz không có màu → không HOT. Fixture thật: 157 STT nhưng parse 150 → Điều tra xong: 3 dòng trống (đúng), 4 trận thật mất vì cột Ngày trống (ô ngày merge dọc): STT 75, 119, 137, 148. [~] Đang sửa: suy ngày từ dòng trước + cột Thứ, cờ `dateInferred`, danh sách `skipped`, xóa tmpdbg.test.ts.
+- [x] Parser fix: suy ngày khi ô Ngày trống (STT 75→14/3, 119→26/3, 137→28/3, 148→31/3), cờ dateInferred, danh sách skipped; fixture 154 trận, 0 skipped. Giới hạn data: URL 300KB. Đã xóa file debug.
+- [x] WP3 Domain logic (src/features/highlights/) — report mất, nhưng main đã tự chạy kiểm chứng: typecheck sạch, 184/184 test pass (2026-11-29).
+- [x] WP2 — 217 test pass, typecheck sạch. Files: reconcile.ts, apply.ts, sheetTabs.ts (đọc tất cả tab), runSync.ts, useScheduleSync.ts (mount trong AppLayout), SyncNowButton.tsx. Đọc 0 dòng → không đánh dấu missing; chỉ trận source='sheet' bị đánh missing; nút ẩn khi thiếu VITE_SCHEDULE_SHEET_ID. Mặc định: đọc tất cả tab, tự tạo giải (SPORT_RULES trong apply.ts).
+- [x] Glue: SyncNowButton mount trong MatchesPage; sheetMeta.dateInferred lưu + marker "⚠ ngày suy luận"; HOT ở mọi view. 219 test pass; main tự chạy `npm run build` OK (2026-11-29). Đã xóa thư mục .bak-integration.
+- [x] Review Phase 2 (opus): BLOCK — 1 CRITICAL (fallback ±7 ngày gán lịch sử trận cũ cho dòng mới), 2 HIGH (javascript: URL trong LinksPanel; unique index chặn 1 người giữ 2 vai trò ở Supabase), 5 MEDIUM, 3 LOW. Sync không ghi đè override/publishedAt/assignment/link; giờ VN đúng; màu vàng đúng.
+- [x] Sửa A xong: fallback chỉ khi trận cũ vắng mặt + không link + chưa public + duy nhất 1 ứng viên; missing chỉ theo tab parse được (`parsedTabs`); `lock.ts` (marker trước fetch, hết hạn 3 phút) + navigator.locks; dedupe giải/đội theo tên chuẩn hóa; `tombstone.ts` (`ignoreSyncKey`, `getIgnoredKeys` → settings.scheduleSync.ignoredKeys); dòng trùng → skipped "Trùng dòng".
+- [x] Main nối `ignoreSyncKey` vào MatchDetailDrawer.remove(). Kiểm chứng 2026-11-29: typecheck sạch, 242/242 test, build OK.
+- [ ] Đề xuất: review lại riêng phần sync (opus) trước khi chạy thật — phần rủi ro dữ liệu cao nhất.
+- [x] Sửa B xong (223 test pass): LinksPanel chặn link không https + CHECK trong 0005; index `assignments_match_staff_role_active_key`; conflicts.ts nhận roleId; khóa sửa trường Sheet; chặn xóa trận có phân công/link; hot.ts giờ VN; missingRoles per-match; SyncNowButton chỉ admin/manager. TODO(scheduleSync) trong MatchDetailDrawer remove() → gọi `ignoreSyncKey` khi Sửa A xong.
+- [ ] Chờ user: HOT = cả dòng vàng hay chỉ ô tên trận? (hiện: bất kỳ ô nào). Gap: sửa lỗi chính tả tên trận trong Sheet → tạo trận mới, trận cũ ẩn (mất phân công khỏi tầm nhìn). Kênh chưa lưu.
+- Ghi chú: local mode dùng localStorage (không phải IndexedDB).
+- [ ] Chạy thử với Sheet thật: cần user tạo .env (VITE_SCHEDULE_SHEET_ID + VITE_GOOGLE_SHEETS_API_KEY).
+- [x] WP4 list UI — typecheck sạch, 200 test pass. Lọc `?hot=1`, `?missing=1`; HOT/role chỉ ở view bảng (chưa có ở tuần/tháng/agenda). Marker "ngày suy luận" chưa làm (chờ WP2 ghi `sheetMeta.dateInferred`). Comment mount SyncNowButton trong MatchesPage toolbar.
+- [x] WP5 drawer + `LinksPanel.tsx` generic (ownerType/ownerId/slots). 194 test pass. Note "ngày suy luận" đọc `sheetMeta.dateInferred` → WP2 phải ghi field này (kiểm tra khi WP2 xong).
+- [x] WP6 dashboard: `src/pages/dashboard/lib/hotMatches.ts`, thẻ "Trận HOT hôm nay / sắp tới" + stat "Trận HOT thiếu người"; click → `/matches?id=`. 189 test pass. Typecheck lỗi ở RoleCell.tsx:38 (của WP4 đang làm dở).
+- [ ] Sau đó: mount SyncNowButton vào MatchesPage, review Phase 2 bằng opus, chạy thử với Sheet thật khi có .env.
+- Chờ user: tạo Supabase + `.env` (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_GOOGLE_SHEETS_API_KEY, VITE_SCHEDULE_SHEET_ID). WP0/WP1/WP3 làm được trước bằng local mode + fixture.
+- Chờ user: Sheet theo tháng là tab mới hay file mới? Giải chưa có → tự tạo (Bóng đá / F1→đua xe / Futsal) hay chờ admin map?
+
+## Môi trường (2026-11-30)
+- `.env` đã cài (copy từ Downloads\API.env; .gitignore đã có .env). Supabase host txfhkakbwuqklythzwlu.supabase.co, key `sb_publishable_`.
+- [x] Kiểm tra môi trường: supabase-js 2.119.0 OK với key mới; Supabase CHƯA có bảng (404 PGRST205) → đã tạo `supabase/ALL_MIGRATIONS.sql` (0001–0005, idempotent). Admin đầu tiên: insert vào public.staff (email thật, system_role='admin') + tạo user cùng email trong Auth (Auto Confirm). Build OK.
+- [!] Sheets API: 403 PERMISSION_DENIED; với Referer → 400 "Office file" ⇒ file Sheet thực chất là .xlsx upload (gviz vẫn đọc được: 154 trận, không có màu). User cần: Drive → Tệp → Lưu dưới dạng Google Trang tính → đổi VITE_SCHEDULE_SHEET_ID; bật Google Sheets API trong Cloud Console.
+- Chờ user: chạy ALL_MIGRATIONS.sql, tạo admin, thêm http://localhost:5173 vào Auth URL Configuration.
+
+## Quyết định user 2026-11-30
+- [x] HOT = CẢ DÒNG bôi vàng: `HOT_YELLOW_RATIO = 0.6` trong parseSchedule.ts (ô Trận vàng + ≥60% cột vàng).
+- [x] Gợi ý gộp: `src/features/scheduleSync/mergeCandidates.ts` (findMergeCandidates, indexMergeCandidates, mergeMatches), banner trong drawer, marker "⇄ có thể trùng" trong bảng.
+- [x] Sửa: test từng gọi Supabase thật khi có .env → vite.config.ts `test.env` ép local mode (main sửa 2026-11-30).
+- [x] Spec Phase 3–5 (opus) → `docs/specs/phase3-5.md`. Thứ tự WP0 → {WP1, WP3, WP6, WP7} → {WP2, WP4, WP8} → WP5.
+- [x] Phase 3–5 WP0 Foundation: types, seed 5 loại poster + 2 loại bản tin, platform instagram + threads, migration 0006 (idempotent, chưa chạy DB thật), ALL_MIGRATIONS.sql 0001–0006. 260 test pass, build OK.
+- [x] Đợt 2 xong — main kiểm chứng 2026-11-30: typecheck sạch, 301/301 test.
+  - [x] WP1 `src/features/posters/` (POSTER_LINK_SLOTS, filterPosters, inDateRange, resultPosters). TDD đúng.
+  - [x] WP6 nhóm "Bản tin" trong tab Chung của Settings + `src/pages/settings/lib/newsletterSettings.ts`. TDD đúng; chưa test UI.
+  - [x] WP7 `supabase/functions/link-preview/` — CHƯA CHẠY (máy không có deno). tsconfig exclude "supabase". Rủi ro: DNS rebinding còn dư; chặn viewer; CORS mặc định * nếu thiếu ALLOWED_ORIGIN/APP_BASE_URL; threads dùng provider instagram.
+- [~] Đợt 3 (sonnet): WP2 Poster UI, WP4 newsletter domain, WP8 thumbnail client.
+  - [x] WP2 Poster UI: `src/pages/posters/` (PostersPage, lib.tsx, PosterGallery, PosterTable, PosterFormDrawer), route /posters, nav "Poster" sau "Lịch thi đấu". 5 test RTL (viết test sau code). Build tạm vỡ do WP8 đang sửa LinksPanel.
+  - [x] WP8 thumbnail client: `src/features/thumbnails/` (youtube, fetchPreview, useAutoThumb); LinksPanel tự lấy ảnh sau khi lưu, nút "Làm mới", dán/upload ảnh thủ công (thumbSource='manual'); uploadImage thêm tham số bucket + LINK_THUMB_BUCKET. TDD đúng. 337 test, build OK. Chưa test đường dán/upload.
+  - [x] WP5 Newsletter UI: `src/pages/newsletters/` (NewslettersPage, lib.ts, NewsletterCard, WorkItems, ClipList, AssignmentGrid + test). Mặc định: ai cũng xem; public = manager hoặc người được giao; bảng phân công theo tuần; không tính workload. Report agent không về main. Main kiểm chứng 2026-12-01: typecheck sạch, 343/343 test, build OK — nhưng chunk index chính tăng 575 → 1,030 kB, cần lazy-load.
+  - [x] Review toàn Phase 3–5 (opus): BLOCK — 1 CRITICAL (og.ts:50-51 chuỗi có xuống dòng thật → Edge Function không compile), 2 HIGH (ensureDay để lại task mồ côi khi 2 người mở cùng ngày; poster thumbnail upload vào bucket chỉ manager ghi được), 5 MEDIUM, 3 LOW. DoH/both-lookups/https-only xác nhận đúng.
+  - [x] Sửa A xong (345 test, typecheck sạch; SQL chưa chạy DB thật; tsc không còn lỗi cú pháp ở link-preview): og.ts, migration 0008 (FK cascade, RPC ensure_newsletter_day, trigger publish/done_by, bỏ listing public link-thumbs), ensureDay gọi RPC.
+  - [x] Sửa B xong: poster upload → LINK_THUMB_BUCKET manual/posters; xóa clip chỉ manager (local mode vẫn tự dọn link); LinksPanel retry 1 lần sau 1.5s (db.insert không trả promise); map link theo owner ở cấp trang + memo checkStaffSlot; tách bundle (scheduleParsing.ts, runSync lazy, syncConfig/syncStatus, seed lazy).
+  - [x] Main kiểm chứng 2026-12-01: typecheck sạch, 345/345 test, build OK, chunk chính 1,030 → 547 kB.
+- PHASE 1–5: CODE XONG. Việc còn lại phụ thuộc user: chạy ALL_MIGRATIONS.sql (0001–0008) + tạo admin; chuyển Sheet sang Google Trang tính + bật Sheets API; deploy Edge Function link-preview (cần Supabase CLI) và kiểm tra Deno.resolveDns/DoH bằng `supabase functions serve`.
+  - [x] WP4 `src/features/newsletters/` (ensureDay, NEWSLETTER_TASK_KINDS, todayVN/prevDay/nextDay, newsletterProgress, clipsMissingLinks, isReadyToPublish, newsletterInterval) + `checkStaffSlot` trong conflicts.ts + ConflictCode `NEWSLETTER_OVERLAP`. 337 test pass. Lỗi trùng insert từ DB dựa vào store tự reload khi save fail.
+- [x] Security review WP7 (opus): 0 CRITICAL, 2 HIGH (allowGeneric lấy từ body; tải ảnh không giới hạn host), 3 MEDIUM, 6 LOW, 2 rủi ro deploy (Deno.resolveDns có thể không có trên Edge Runtime; import supabase-js không pin).
+- [x] Sửa WP7: file đã đổi (index/ssrf/providers/og + helpers.ts mới) + migration `0007_link_preview_hardening.sql`. Report của agent sửa không về được main.
+- [x] Re-review WP7 (opus): 0 CRITICAL/HIGH; mục 1–12 DONE trừ 5 và 11 PARTIAL. 2 MEDIUM (DoH chỉ fallback khi NotSupported; A lỗi + AAAA ok vẫn qua), 7 LOW.
+- [x] Sửa lượt cuối WP7 xong (theo báo cáo, chưa có người kiểm lại; deno chưa chạy). Thêm: bỏ cổng 80 (chỉ https). Sẽ gộp vào review opus toàn Phase 3–5: 8 mục (DoH fallback mọi lỗi trừ NotFound, fail-closed A/AAAA, dải IPv6 thiếu, og.ts tuyến tính, Graph redirect + version env, chỉ https, index link_preview_calls(at), cắt title theo code point).
+- Rủi ro deploy còn lại: phải chạy `supabase functions serve` kiểm tra Deno.resolveDns/DoH trước khi phát hành.
+  - [x] WP3: tab "Loại poster"/"Loại bản tin" trong CatalogPage; usage.ts chặn xóa loại đang dùng → gợi ý "Ngừng sử dụng"; CatalogTable thêm `activeKey` (loại mới dùng `active` thay vì `isActive`). TDD đúng (2 test fail trước). Chưa có test RTL cho 2 tab.
+- [ ] Đợt 3: WP2 Poster UI (sau WP1), WP4 newsletter domain, WP8 thumbnail client (sau WP7) → WP5 Newsletter UI → review opus.
+- [ ] Chờ user 4 câu hỏi spec 3–5 (nhiều link/nền tảng cho poster; quyền xem/đổi public bản tin; token Meta; bảng phân công bản tin tuần/ngày + workload).
+
+## Nghiệp vụ cập nhật (docx v2, 2026-11-30)
+- Bỏ ràng buộc sáng = châu Âu / chiều = Việt Nam. Loại bản tin là danh mục tùy chỉnh; vẫn 2 bản/ngày, giờ tùy chỉnh.
+
+## Phase 3–5
+Chưa bắt đầu. Xem memory `tv360-hub-content-plan`.

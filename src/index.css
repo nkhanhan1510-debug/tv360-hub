@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens (RGB triplets so Tailwind alpha works: bg-primary/10) */
+:root {
+  --primary: 227 6 19; /* #E30613 */
+  --primary-hover: 184 5 15; /* #B8050F */
+  --primary-soft: 253 236 236; /* #FDECEC */
+  --primary-fg: 255 255 255;
+  --bg: 255 255 255;
+  --bg-muted: 247 247 248; /* #F7F7F8 */
+  --surface: 255 255 255;
+  --border: 229 231 235; /* #E5E7EB */
+  --fg: 17 24 39; /* #111827 */
+  --fg-muted: 107 114 128; /* #6B7280 */
+  --success: 22 163 74; /* #16A34A */
+  --success-soft: 220 252 231;
+  --warning: 245 158 11; /* #F59E0B */
+  --warning-soft: 254 243 199;
+  --danger: 220 38 38;
+  --danger-soft: 253 236 236; /* #FDECEC */
+  color-scheme: light;
+}
+
+.dark {
+  --primary: 239 68 68;
+  --primary-hover: 227 6 19;
+  --primary-soft: 69 20 24;
+  --primary-fg: 255 255 255;
+  --bg: 17 18 23;
+  --bg-muted: 11 12 16;
+  --surface: 24 26 32;
+  --border: 45 48 58;
+  --fg: 236 237 240;
+  --fg-muted: 156 163 175;
+  --success: 34 197 94;
+  --success-soft: 20 50 32;
+  --warning: 251 191 36;
+  --warning-soft: 60 45 12;
+  --danger: 248 113 113;
+  --danger-soft: 69 20 24;
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+  body {
+    @apply bg-bg-muted text-fg font-sans text-sm antialiased;
+  }
+  * {
+    @apply border-border;
+  }
+  ::selection {
+    @apply bg-primary/20;
+  }
+}
+
+@layer components {
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:ring-offset-bg;
+  }
+  .field {
+    @apply h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-muted/70 disabled:cursor-not-allowed disabled:opacity-60 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+}
+
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.animate-slide-in-right { animation: slide-in-right 0.2s ease-out; }
+.animate-fade-in { animation: fade-in 0.15s ease-out; }
+.animate-pop-in { animation: pop-in 0.18s ease-out; }

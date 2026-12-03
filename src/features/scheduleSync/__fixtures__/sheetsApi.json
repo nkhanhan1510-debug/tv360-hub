@@ -1,0 +1,67 @@
+{
+  "sheets": [
+    {
+      "data": [
+        {
+          "rowData": [
+            { "values": [{ "formattedValue": "LỊCH TRUYỀN THÔNG ... STT TUẦN 1" }, { "formattedValue": "Giải đấu " }, { "formattedValue": "Vòng/Bảng " }, { "formattedValue": "Trận " }, { "formattedValue": "Ngày " }, { "formattedValue": "Thứ " }, { "formattedValue": "Thời gian bắt đầu " }, { "formattedValue": "Thời gian kết thúc " }, { "formattedValue": "Đầu mối " }] },
+            {
+              "values": [
+                { "formattedValue": "1", "effectiveFormat": { "backgroundColor": { "red": 1, "green": 1, "blue": 1 }, "backgroundColorStyle": { "rgbColor": { "red": 1, "green": 1, "blue": 1 } } } },
+                { "formattedValue": "Bundesliga", "effectiveFormat": { "backgroundColor": { "red": 1, "green": 1, "blue": 1 } } },
+                { "formattedValue": "24" },
+                { "formattedValue": "Borussia Dortmund vs Bayern Munich" },
+                { "formattedValue": "1/3/2026" },
+                { "formattedValue": "Chủ Nhật" },
+                { "formattedValue": "0:30" },
+                { "formattedValue": "2:30" },
+                { "formattedValue": "Long" }
+              ]
+            },
+            {
+              "values": [
+                { "formattedValue": "2", "effectiveFormat": { "backgroundColor": { "red": 1, "green": 1 }, "backgroundColorStyle": { "rgbColor": { "red": 1, "green": 1 } } } },
+                { "formattedValue": "UEFA Champions League", "effectiveFormat": { "backgroundColor": { "red": 1, "green": 1 } } },
+                { "formattedValue": "16 đội", "effectiveFormat": { "backgroundColor": { "red": 1, "green": 1 } } },
+                { "formattedValue": "Real Madrid vs Man City", "effectiveFormat": { "backgroundColor": { "red": 1, "green": 1 } } },
+                { "formattedValue": "2/3/2026", "effectiveFormat": { "backgroundColor": { "red": 1, "green": 1 } } },
+                { "formattedValue": "Thứ 2", "effectiveFormat": { "backgroundColor": { "red": 1, "green": 1 } } },
+                { "formattedValue": "23:30", "effectiveFormat": { "backgroundColor": { "red": 1, "green": 1 } } },
+                { "formattedValue": "1:30" },
+                { "formattedValue": "Trung Anh" }
+              ]
+            },
+            {
+              "values": [
+                { "formattedValue": "3", "effectiveFormat": { "backgroundColor": { "red": 0.9882353, "green": 0.8980392, "blue": 0.8039216 }, "backgroundColorStyle": { "rgbColor": { "red": 0.9882353, "green": 0.8980392, "blue": 0.8039216 } } } },
+                { "formattedValue": "Formula 1", "effectiveFormat": { "backgroundColor": { "red": 0.9882353, "green": 0.8980392, "blue": 0.8039216 } } },
+                { "formattedValue": "Chinese GP" },
+                { "formattedValue": "Phiên đua tập 1" },
+                { "formattedValue": "13/3/2026" },
+                { "formattedValue": "Thứ 6" },
+                { "formattedValue": "10:30" },
+                { "formattedValue": "11:30" },
+                { "formattedValue": "Long" }
+              ]
+            },
+            { "values": [{ "formattedValue": "" }] },
+            { "values": [] },
+            {
+              "values": [
+                { "formattedValue": "5" },
+                { "formattedValue": "Futsal nữ Đông Nam Á" },
+                { "formattedValue": "Chung kết" },
+                { "formattedValue": "Thái Lan vs Australia" },
+                { "formattedValue": "2/3/2026" },
+                { "formattedValue": "Thứ 2" },
+                { "formattedValue": "18:30" },
+                { "formattedValue": "20:30" },
+                { "formattedValue": "Long" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
