@@ -5,6 +5,10 @@ import { LICENSE_STATUS_LABEL, type Competition, type ID, type LicenseStatus } f
 import { HEX_RE, isImageSource, isOversizedDataUrl, isRenderableImage } from '../lib/helpers';
 import { CompetitionAvatar } from '@/components/shared/CompetitionAvatar';
 import { CompetitionAvatarEditor } from './CompetitionAvatarEditor';
+import { makeShortName, SHORT_NAME_MAX } from '@/features/scheduleSync/shortName';
+
+/** null/undefined -> '' so Supabase nulls never reach string methods. */
+export const str = (v: unknown): string => (v == null ? '' : String(v));
 
 export interface CompDraft {
   name: string;
@@ -24,17 +28,21 @@ export interface CompDraft {
 
 export type CompErrors = Partial<Record<keyof CompDraft, string>>;
 
-export const compDraftFrom = (c?: Competition | null, sportId = ''): CompDraft => ({
-  name: c?.name ?? '',
-  shortName: c?.shortName ?? '',
+/** Suggested replacement when a saved shortName exceeds the limit (legacy sync data); else null. */
+export const longShortNameSuggestion = (c: Competition | null | undefined, all: Competition[] = []): string | null =>
+  c && str(c.shortName).trim().length > SHORT_NAME_MAX ? makeShortName(str(c.name) || str(c.shortName), all.filter((x) => x.id !== c.id).map((x) => x.shortName)) : null;
+
+export const compDraftFrom = (c?: Competition | null, sportId = '', all: Competition[] = []): CompDraft => ({
+  name: str(c?.name),
+  shortName: longShortNameSuggestion(c, all) ?? str(c?.shortName),
   sportId: c?.sportId ?? sportId,
-  groupName: c?.groupName ?? '',
-  description: c?.description ?? '',
+  groupName: str(c?.groupName),
+  description: str(c?.description),
   licenseStatus: c?.licenseStatus ?? 'active',
   isActive: c?.isActive ?? true,
-  logoUrl: c?.logoUrl ?? '',
-  primaryColor: c?.primaryColor ?? '#E30613',
-  secondaryColor: c?.secondaryColor ?? '',
+  logoUrl: str(c?.logoUrl),
+  primaryColor: str(c?.primaryColor) || '#E30613',
+  secondaryColor: str(c?.secondaryColor),
   defaultDurationMin: c?.defaultDurationMin ? String(c.defaultDurationMin) : '',
   defaultChannelIds: c?.defaultChannelIds ?? [],
   defaultPlatformIds: c?.defaultPlatformIds ?? [],
@@ -42,26 +50,26 @@ export const compDraftFrom = (c?: Competition | null, sportId = ''): CompDraft =
 
 export function validateInfo(d: CompDraft, all: Competition[], selfId?: ID): CompErrors {
   const e: CompErrors = {};
-  const norm = (s: string) => s.trim().toLowerCase();
-  if (!d.name.trim()) e.name = 'Vui lòng nhập tên giải';
+  const norm = (s: unknown) => str(s).trim().toLowerCase();
+  if (!str(d.name).trim()) e.name = 'Vui lòng nhập tên giải';
   else if (all.some((c) => c.id !== selfId && norm(c.name) === norm(d.name))) e.name = 'Tên giải đã tồn tại';
-  if (!d.shortName.trim()) e.shortName = 'Vui lòng nhập tên ngắn';
-  else if (d.shortName.trim().length > 12) e.shortName = 'Tối đa 12 ký tự';
+  if (!str(d.shortName).trim()) e.shortName = 'Vui lòng nhập tên ngắn';
+  else if (str(d.shortName).trim().length > SHORT_NAME_MAX) e.shortName = `Tối đa ${SHORT_NAME_MAX} ký tự`;
   else if (all.some((c) => c.id !== selfId && norm(c.shortName) === norm(d.shortName))) e.shortName = 'Tên ngắn đã được dùng';
   if (!d.sportId) e.sportId = 'Vui lòng chọn môn thể thao';
   return e;
 }
 
 /** `savedLogoUrl`: the persisted value; an unchanged legacy (e.g. http://) logo is not re-validated. */
-export function validateIdentity(d: CompDraft, savedLogoUrl = ''): CompErrors {
+export function validateIdentity(d: CompDraft, savedLogoUrl: string | null = ''): CompErrors {
   const e: CompErrors = {};
-  if (!HEX_RE.test(d.primaryColor)) e.primaryColor = 'Mã màu dạng #RRGGBB';
-  if (d.secondaryColor && !HEX_RE.test(d.secondaryColor)) e.secondaryColor = 'Mã màu dạng #RRGGBB';
-  if (d.logoUrl.trim() && d.logoUrl.trim() !== savedLogoUrl.trim()) {
+  if (!HEX_RE.test(str(d.primaryColor))) e.primaryColor = 'Mã màu dạng #RRGGBB';
+  if (str(d.secondaryColor) && !HEX_RE.test(str(d.secondaryColor))) e.secondaryColor = 'Mã màu dạng #RRGGBB';
+  if (str(d.logoUrl).trim() && str(d.logoUrl).trim() !== str(savedLogoUrl).trim()) {
     if (isOversizedDataUrl(d.logoUrl)) e.logoUrl = 'Ảnh dán trực tiếp quá lớn (tối đa ~300 KB). Hãy tải ảnh lên hoặc dùng đường dẫn https://';
     else if (!isImageSource(d.logoUrl)) e.logoUrl = 'Ảnh phải là đường dẫn https:// hợp lệ';
   }
-  if (d.defaultDurationMin.trim()) {
+  if (str(d.defaultDurationMin).trim()) {
     const n = Number(d.defaultDurationMin);
     if (!Number.isInteger(n) || n < 1 || n > 1440) e.defaultDurationMin = 'Nhập số phút từ 1 đến 1440';
   }
@@ -69,32 +77,44 @@ export function validateIdentity(d: CompDraft, savedLogoUrl = ''): CompErrors {
 }
 
 /** Convert draft to competition fields (without sortOrder). */
+const orNull = (v: unknown): string | null => str(v).trim() || null;
+
 export const compPayload = (d: CompDraft) => ({
-  name: d.name.trim(),
-  shortName: d.shortName.trim(),
+  name: str(d.name).trim(),
+  shortName: str(d.shortName).trim(),
   sportId: d.sportId,
-  groupName: d.groupName.trim(),
-  description: d.description.trim(),
+  groupName: orNull(d.groupName),
+  description: orNull(d.description),
   licenseStatus: d.licenseStatus,
   isActive: d.isActive,
-  logoUrl: d.logoUrl.trim(),
+  logoUrl: orNull(d.logoUrl),
   primaryColor: d.primaryColor,
-  secondaryColor: d.secondaryColor || '',
-  defaultDurationMin: d.defaultDurationMin.trim() ? Number(d.defaultDurationMin) : null,
+  secondaryColor: orNull(d.secondaryColor),
+  defaultDurationMin: str(d.defaultDurationMin).trim() ? Number(d.defaultDurationMin) : null,
   defaultChannelIds: d.defaultChannelIds,
   defaultPlatformIds: d.defaultPlatformIds,
 });
 
-type FieldsProps = { d: CompDraft; errors: CompErrors; set: <K extends keyof CompDraft>(k: K, v: CompDraft[K]) => void };
+const INFO_FIELDS: [keyof CompDraft, string][] = [['name', 'Tên đầy đủ'], ['shortName', 'Tên ngắn'], ['sportId', 'Môn thể thao']];
+const IDENTITY_FIELDS: [keyof CompDraft, string][] = [['primaryColor', 'Màu chính'], ['secondaryColor', 'Màu phụ'], ['logoUrl', 'Logo'], ['defaultDurationMin', 'Thời lượng trực mặc định']];
 
-export function InfoFields({ d, errors, set }: FieldsProps) {
+/** Tab holding the first invalid field + its label (info tab first). */
+export function firstInvalid(errors: CompErrors): { tab: 'info' | 'identity'; label: string } | null {
+  for (const [k, label] of INFO_FIELDS) if (errors[k]) return { tab: 'info', label };
+  for (const [k, label] of IDENTITY_FIELDS) if (errors[k]) return { tab: 'identity', label };
+  return null;
+}
+
+type FieldsProps = { d: CompDraft; errors: CompErrors; shortNameHint?: string; set: <K extends keyof CompDraft>(k: K, v: CompDraft[K]) => void };
+
+export function InfoFields({ d, errors, set, shortNameHint }: FieldsProps) {
   const sports = useCollection('sports');
   const competitions = useCollection('competitions');
   const groups = useMemo(() => [...new Set(competitions.map((c) => c.groupName).filter(Boolean) as string[])].sort(), [competitions]);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Input label="Tên đầy đủ" required value={d.name} error={errors.name} onChange={(e) => set('name', e.target.value)} placeholder="VD: UEFA Nations League" wrapperClassName="sm:col-span-2" />
-      <Input label="Tên ngắn" required value={d.shortName} error={errors.shortName} onChange={(e) => set('shortName', e.target.value)} placeholder="UNL, UCL, F1…" />
+      <Input label="Tên ngắn" required value={d.shortName} error={errors.shortName} onChange={(e) => set('shortName', e.target.value)} placeholder="UNL, UCL, F1…" hint={shortNameHint} />
       <Select
         label="Môn thể thao"
         required
@@ -179,7 +199,7 @@ export function IdentityFields({ d, errors, set }: FieldsProps) {
       </div>
       <ColorInput label="Màu chính" value={d.primaryColor} error={errors.primaryColor} onChange={(v) => set('primaryColor', v)} />
       <ColorInput label="Màu phụ" optional value={d.secondaryColor} error={errors.secondaryColor} onChange={(v) => set('secondaryColor', v)} />
-      <CompetitionAvatarEditor competition={d} value={d.logoUrl} onChange={(v) => set('logoUrl', v)} error={errors.logoUrl} idHint={d.shortName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || undefined} />
+      <CompetitionAvatarEditor competition={d} value={d.logoUrl} onChange={(v) => set('logoUrl', v)} error={errors.logoUrl} idHint={str(d.shortName).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || undefined} />
       <Input
         label="Thời lượng trực mặc định (phút)"
         type="number"

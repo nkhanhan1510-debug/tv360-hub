@@ -5,7 +5,7 @@ import { useCollection } from '@/data';
 import { Button, Checkbox, Input, Modal, Select, Textarea, useToast } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { LINK_KIND_LABEL, type Competition, type CompetitionLinkKind, type ID } from '@/types';
-import { type CompDraft, type CompErrors, IdentityFields, InfoFields, compDraftFrom, compPayload, validateIdentity, validateInfo } from './CompetitionFields';
+import { type CompDraft, type CompErrors, IdentityFields, InfoFields, compDraftFrom, compPayload, firstInvalid, validateIdentity, validateInfo } from './CompetitionFields';
 import { createCompetition, defaultSeasonDraft, isDriveUrl, isUrl, type LinkDraft } from '../lib/helpers';
 
 const STEPS = ['Thông tin', 'Nhận diện', 'Link tài nguyên & mẫu đầu việc'];
@@ -35,12 +35,18 @@ export function CompetitionWizard({ onClose, onCreated }: { onClose: () => void;
     if (step === 0) {
       const e = validateInfo(d, competitions);
       setErrors(e);
-      if (Object.keys(e).length) return;
+      if (Object.keys(e).length) {
+        toast.error(`Vui lòng kiểm tra lại: ${firstInvalid(e)?.label ?? ''}`);
+        return;
+      }
     }
     if (step === 1) {
       const e = validateIdentity(d);
       setErrors(e);
-      if (Object.keys(e).length) return;
+      if (Object.keys(e).length) {
+        toast.error(`Vui lòng kiểm tra lại: ${firstInvalid(e)?.label ?? ''}`);
+        return;
+      }
     }
     setStep((s) => Math.min(2, s + 1));
   };
@@ -57,8 +63,10 @@ export function CompetitionWizard({ onClose, onCreated }: { onClose: () => void;
     setSaving(true);
     try {
       const sortOrder = competitions.reduce((m, c) => Math.max(m, c.sortOrder + 1), 0);
-      const c = createCompetition({ ...compPayload(d), sortOrder }, { name: season.name.trim(), startDate: season.startDate, endDate: season.endDate }, links, TASKS_ENABLED ? tplIds : []);
+      const c = createCompetition({ ...compPayload(d), sortOrder } as unknown as Parameters<typeof createCompetition>[0], { name: season.name.trim(), startDate: season.startDate, endDate: season.endDate }, links, TASKS_ENABLED ? tplIds : []);
       onCreated(c);
+    } catch (err) {
+      toast.error('Không tạo được giải đấu', err instanceof Error ? err.message : String(err));
     } finally {
       setSaving(false);
     }

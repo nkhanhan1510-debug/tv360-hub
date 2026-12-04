@@ -4,6 +4,7 @@ import { norm } from '@/pages/matches/lib/pure';
 import type { Competition, ID, Match, Participant, Sport } from '@/types';
 import { reconcile, sheetMetaOf, type ReconcileOptions } from './reconcile';
 import { normCompetition, resolveCompetition } from './competitionAlias';
+import { makeShortName } from './shortName';
 import { readSyncSettings } from './syncState';
 import { getIgnoredKeys } from './tombstone';
 import type { ParsedScheduleRow, SyncPlan, SyncResult } from './types';
@@ -49,7 +50,7 @@ function competitionFor(name: string, aliases: Record<string, ID> | undefined, p
     id: newId(),
     sportId: sport.id,
     name,
-    shortName: name,
+    shortName: makeShortName(name, all.map((c) => c.shortName)),
     primaryColor: DEFAULT_COMP_COLOR,
     defaultChannelIds: [],
     defaultPlatformIds: [],

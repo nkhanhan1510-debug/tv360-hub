@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { db, useCollection } from '@/data';
-import { Button, Modal, Tabs } from '@/components/ui';
+import { Button, Modal, Tabs, useToast } from '@/components/ui';
 import type { Competition } from '@/types';
-import { type CompDraft, type CompErrors, IdentityFields, InfoFields, compDraftFrom, compPayload, validateIdentity, validateInfo } from './CompetitionFields';
+import { type CompDraft, type CompErrors, IdentityFields, InfoFields, compDraftFrom, compPayload, firstInvalid, longShortNameSuggestion, validateIdentity, validateInfo } from './CompetitionFields';
 
 export function CompetitionEditModal({ competition, onClose, onSaved }: { competition: Competition; onClose: () => void; onSaved: () => void }) {
   const competitions = useCollection('competitions');
+  const toast = useToast();
   const [tab, setTab] = useState<'info' | 'identity'>('info');
-  const [d, setD] = useState<CompDraft>(() => compDraftFrom(competition));
+  const [suggested] = useState(() => longShortNameSuggestion(competition, competitions));
+  const [d, setD] = useState<CompDraft>(() => compDraftFrom(competition, '', competitions));
   const [errors, setErrors] = useState<CompErrors>({});
   const set = <K extends keyof CompDraft>(k: K, v: CompDraft[K]) => {
     setD((p) => ({ ...p, [k]: v }));
@@ -15,14 +17,23 @@ export function CompetitionEditModal({ competition, onClose, onSaved }: { compet
   };
 
   const save = () => {
-    const e1 = validateInfo(d, competitions, competition.id);
-    const e2 = validateIdentity(d, competition.logoUrl);
-    const all = { ...e1, ...e2 };
-    setErrors(all);
-    if (Object.keys(e1).length) return setTab('info');
-    if (Object.keys(e2).length) return setTab('identity');
-    db.update('competitions', competition.id, compPayload(d));
-    onSaved();
+    try {
+      const e1 = validateInfo(d, competitions, competition.id);
+      const e2 = validateIdentity(d, competition.logoUrl);
+      const all = { ...e1, ...e2 };
+      setErrors(all);
+      const bad = firstInvalid(all);
+      if (bad) {
+        setTab(bad.tab);
+        toast.error(`Vui lòng kiểm tra lại: ${bad.label}`);
+        return;
+      }
+      db.update('competitions', competition.id, compPayload(d) as Partial<Competition>);
+      toast.success('Đã lưu giải đấu');
+      onSaved();
+    } catch (err) {
+      toast.error('Không lưu được giải đấu', err instanceof Error ? err.message : String(err));
+    }
   };
 
   return (
@@ -49,7 +60,11 @@ export function CompetitionEditModal({ competition, onClose, onSaved }: { compet
           { value: 'identity', label: 'Nhận diện & mặc định' },
         ]}
       />
-      {tab === 'info' ? <InfoFields d={d} errors={errors} set={set} /> : <IdentityFields d={d} errors={errors} set={set} />}
+      {tab === 'info' ? (
+        <InfoFields d={d} errors={errors} set={set} shortNameHint={suggested ? `Tên viết tắt quá dài, đã gợi ý: ${suggested}` : undefined} />
+      ) : (
+        <IdentityFields d={d} errors={errors} set={set} />
+      )}
     </Modal>
   );
 }
