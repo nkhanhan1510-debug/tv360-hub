@@ -1,5 +1,6 @@
 import { localDateStr } from '@/lib/time';
 import { norm } from '@/pages/matches/lib/pure';
+import { normCompetition } from './competitionAlias';
 import type { Competition, ContentLink, ID, Match } from '@/types';
 import type { ParsedScheduleRow, SyncPlan, SyncUpdate } from './types';
 
@@ -58,7 +59,7 @@ export function reconcile(matches: Match[], competitions: Competition[], rows: P
 
   const byKey = new Map<string, Match>();
   for (const m of matches) if (m.syncKey) byKey.set(m.syncKey, m);
-  const compNames = new Map(competitions.map((c) => [c.id, [norm(c.name), norm(c.shortName)]]));
+  const compNames = new Map(competitions.map((c) => [c.id, [normCompetition(c.name), normCompetition(c.shortName)]]));
   const sameComp = (m: Match, name: string) => !!compNames.get(m.competitionId)?.includes(name);
 
   const claimed = new Map<ID, ParsedScheduleRow>();
@@ -73,7 +74,7 @@ export function reconcile(matches: Match[], competitions: Competition[], rows: P
   // unpublished, same comp+title within +-7d, and only when it is the single candidate. Otherwise create.
   const creates: ParsedScheduleRow[] = [];
   for (const r of unmatched) {
-    const rn = norm(r.competition);
+    const rn = normCompetition(r.competition);
     const tn = norm(r.title);
     const cands = matches.filter(
       (m) =>

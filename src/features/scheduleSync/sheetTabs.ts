@@ -2,19 +2,21 @@ import { gridFromApiResponse, type SheetsApiResponse } from './sheetsApi';
 import { csvToGrid } from './gviz';
 import { parseScheduleDetailed } from './parseSchedule';
 import { norm } from '@/pages/matches/lib/pure';
-import { SYNC_TAB_PATTERN } from './syncConfig';
+import { SYNC_TAB_EXCLUDE_PATTERN } from './syncConfig';
 import type { ParsedScheduleRow, SheetGrid, SkippedRow } from './types';
 
 const FIELDS_ALL =
-  'sheets(properties(title),data(rowData(values(formattedValue,effectiveFormat/backgroundColor,effectiveFormat/backgroundColorStyle))))';
+  'sheets(properties(title,hidden),data(rowData(values(formattedValue,effectiveFormat/backgroundColor,effectiveFormat/backgroundColorStyle))))';
 
 export interface SheetTabGrid {
   title: string;
   grid: SheetGrid;
+  /** tab hidden in the Sheet UI */
+  hidden?: boolean;
 }
 
 type TabsResponse = {
-  sheets?: ({ properties?: { title?: string } } & NonNullable<SheetsApiResponse['sheets']>[number])[];
+  sheets?: ({ properties?: { title?: string; hidden?: boolean } } & NonNullable<SheetsApiResponse['sheets']>[number])[];
 };
 
 /** spreadsheets.get for ALL tabs (no `ranges`) in one call. */
@@ -27,6 +29,7 @@ export function gridsFromApiResponse(json: TabsResponse): SheetTabGrid[] {
   return (json.sheets ?? []).map((s, i) => ({
     title: s.properties?.title ?? `Sheet${i + 1}`,
     grid: gridFromApiResponse({ sheets: [s] }),
+    hidden: s.properties?.hidden === true,
   }));
 }
 
@@ -36,7 +39,8 @@ export async function fetchSheetsApiAllGrids(sheetId: string, apiKey: string, fe
   return gridsFromApiResponse((await res.json()) as TabsResponse);
 }
 
-export const REASON_TAB_PATTERN = 'không khớp mẫu tab';
+export const REASON_HIDDEN = 'tab đang ẩn';
+export const REASON_PLAN_TAB = 'tab kế hoạch';
 export const REASON_NO_HEADER = 'không tìm thấy dòng tiêu đề';
 
 export interface SkippedTab {
@@ -53,25 +57,20 @@ export interface TabsParseResult {
   parsedTabs: string[];
   /** every tab title found in the spreadsheet */
   foundTabs: string[];
-  /** tabs matching the pattern (attempted) */
+  /** visible, non-plan tabs (attempted) */
   selectedTabs: string[];
   /** tabs not synced, with reason */
   skippedTabs: SkippedTab[];
 }
 
-export interface ParseTabsOptions {
-  /** matched against the accent-stripped, lowercased tab title; default SYNC_TAB_PATTERN */
-  tabPattern?: RegExp;
-}
-
-/** Parse tabs matching the pattern; others are skipped. Adds `sheet` (tab title) to meta. */
-export function parseTabs(tabs: SheetTabGrid[], opts: ParseTabsOptions = {}): TabsParseResult {
-  const pattern = opts.tabPattern ?? SYNC_TAB_PATTERN;
+/** Parse visible, non-plan tabs with a header row; others are skipped with a reason. Adds `__sheet` (tab title) to meta. */
+export function parseTabs(tabs: SheetTabGrid[]): TabsParseResult {
   const out: TabsParseResult = { rows: [], skipped: [], ignoredTabs: [], parsedTabs: [], foundTabs: [], selectedTabs: [], skippedTabs: [] };
   for (const t of tabs) {
     out.foundTabs.push(t.title);
-    if (!pattern.test(norm(t.title))) {
-      out.skippedTabs.push({ title: t.title, reason: REASON_TAB_PATTERN });
+    const skipReason = SYNC_TAB_EXCLUDE_PATTERN.test(norm(t.title)) ? REASON_PLAN_TAB : t.hidden ? REASON_HIDDEN : null;
+    if (skipReason) {
+      out.skippedTabs.push({ title: t.title, reason: skipReason });
       continue;
     }
     out.selectedTabs.push(t.title);

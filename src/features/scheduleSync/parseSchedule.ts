@@ -6,8 +6,6 @@ import type { GridCell, ParsedScheduleRow, ScheduleParseResult, SheetGrid, Skipp
 
 const DEFAULT_DURATION_MIN = 120;
 const DAY_MIN = 24 * 60;
-/** Share of header-column cells that must be yellow (and the title cell too) for a row to be HOT. */
-export const HOT_YELLOW_RATIO = 0.6;
 
 type Field = 'competition' | 'stage' | 'title' | 'date' | 'weekday' | 'start' | 'end' | 'channel';
 
@@ -122,12 +120,8 @@ export function parseScheduleDetailed(grid: SheetGrid, opts: ParseOptions = {}):
     return empty;
   }
 
-  const headerCols = headers.map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
-  const isHotRow = (cells: GridCell[]): boolean => {
-    if (!cells[col.title!]?.yellow) return false;
-    const yellow = headerCols.filter((i) => cells[i]?.yellow).length;
-    return yellow / headerCols.length >= HOT_YELLOW_RATIO;
-  };
+  // HOT = the "Trận" (title) cell is yellow, even if nothing else in the row is
+  const isHotRow = (cells: GridCell[]): boolean => !!cells[col.title!]?.yellow;
 
   const out: ParsedScheduleRow[] = [];
   const skipped: SkippedRow[] = [];
@@ -136,7 +130,8 @@ export function parseScheduleDetailed(grid: SheetGrid, opts: ParseOptions = {}):
     const cells = grid[r];
     const get = (f: Field): string => (col[f] === undefined ? '' : (cells[col[f]!]?.text ?? '').trim());
     const title = get('title');
-    const competition = get('competition');
+    // competition tabs often leave the competition column empty -> fall back to the tab title
+    const competition = get('competition') || (opts.tabTitle ?? '').trim();
     const rawDate = get('date');
     const time = parseTimeCell(get('start'));
     const raw = cells.map((c) => c.text.trim());

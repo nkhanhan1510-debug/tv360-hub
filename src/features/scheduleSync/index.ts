@@ -8,3 +8,4 @@ export { useScheduleSync } from './useScheduleSync';
 export { SyncNowButton } from './SyncNowButton';
 export { ignoreSyncKey, getIgnoredKeys } from './tombstone';
 export { findMergeCandidates, indexMergeCandidates, mergeMatches, MERGE_MIN_SIMILARITY } from './mergeCandidates';
+export const previewScheduleSync = (...a: Parameters<typeof import('./runSync').previewScheduleSync>) => import('./runSync').then((m) => m.previewScheduleSync(...a));

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { SyncResult } from './types';
+import type { SyncPreview, SyncResult } from './types';
 
 export interface SyncSkipped {
   sheet: string;
@@ -23,6 +23,7 @@ export interface SyncState {
   /** rows whose date was inferred from the previous row + weekday */
   inferredCount: number;
   tabs: SyncTabs | null;
+  preview: SyncPreview | null;
 }
 
-export const useSyncStatus = create<SyncState>(() => ({ running: false, lastRunAt: null, result: null, error: null, skipped: [], inferredCount: 0, tabs: null }));
+export const useSyncStatus = create<SyncState>(() => ({ running: false, lastRunAt: null, result: null, error: null, skipped: [], inferredCount: 0, tabs: null, preview: null }));

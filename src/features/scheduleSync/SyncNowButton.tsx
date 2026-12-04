@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useAuth } from '@/auth';
+import { Link } from 'react-router-dom';
+import { useCollection, useSettings } from '@/data';
 import { Button } from '@/components/ui/Button';
+import { pendingNewNames } from './competitionAlias';
 import { formatVN } from '@/lib/time';
 import { readSyncConfig } from './syncConfig';
 import { useSyncStatus } from './syncStatus';
@@ -11,13 +14,33 @@ export function SyncNowButton() {
   const { isManager } = useAuth();
   const s = useSyncStatus();
   const [open, setOpen] = useState(false);
+  const settings = useSettings();
+  const competitions = useCollection('competitions');
+  const pending = pendingNewNames(settings.scheduleSync?.lastSeenCompetitionNames, settings.scheduleSync?.competitionAliases, competitions).length;
   if (!isManager || !readSyncConfig().sheetId) return null;
   const r = s.result;
   return (
     <div className="relative flex flex-wrap items-center gap-2 text-xs text-fg-muted">
       <Button size="sm" variant="outline" icon={<RefreshCw className="h-3.5 w-3.5" />} loading={s.running} onClick={() => void import('./runSync').then((m) => m.runScheduleSync({ force: true }))}>
-        Đồng bộ
+        Đồng bộ ngay
       </Button>
+      <Button size="sm" variant="ghost" disabled={s.running} onClick={() => void import('./runSync').then((m) => m.previewScheduleSync())}>
+        Xem trước
+      </Button>
+      {s.preview && (
+        <span aria-label="Xem trước">
+          Xem trước: {s.preview.created} tạo · {s.preview.updated} cập nhật · {s.preview.missing} mất · {s.preview.hot} HOT
+          {s.preview.newCompetitions.length > 0 && ` · giải mới: ${s.preview.newCompetitions.join(', ')}`}
+        </span>
+      )}
+      {pending > 0 && (
+        <span>
+          {pending} tên giải sẽ được tạo mới —{' '}
+          <Link className="underline" to="/settings?tab=integrations">
+            xem Cài đặt
+          </Link>
+        </span>
+      )}
       {s.lastRunAt && <span>Lần cuối: {formatVN(s.lastRunAt, 'dd/MM HH:mm')}</span>}
       {r && (
         <span>

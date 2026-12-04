@@ -3,6 +3,8 @@ import { nowISO } from '@/lib/time';
 import { norm } from '@/pages/matches/lib/pure';
 import type { Competition, ID, Match, Sport } from '@/types';
 import { reconcile, sheetMetaOf, type ReconcileOptions } from './reconcile';
+import { normCompetition, resolveCompetition } from './competitionAlias';
+import { readSyncSettings } from './syncState';
 import { getIgnoredKeys } from './tombstone';
 import type { ParsedScheduleRow, SyncPlan, SyncResult } from './types';
 
@@ -27,9 +29,8 @@ function sportFor(competitionName: string): Sport {
 }
 
 /** Fresh read right before insert so a competition created meanwhile (other client/tab) is reused. */
-function competitionFor(name: string): Competition {
-  const n = norm(name);
-  const hit = db.list('competitions').find((c) => norm(c.name) === n || norm(c.shortName) === n);
+function competitionFor(name: string, aliases: Record<string, ID> | undefined): Competition {
+  const hit = resolveCompetition(name, aliases, db.list('competitions'));
   if (hit) return hit;
   const sport = sportFor(name);
   return db.insert(
@@ -57,8 +58,8 @@ function participantFor(name: string | undefined, sportId: ID): ID | null {
   return db.insert('participants', { sportId, name, shortName: '', logoUrl: '', country: '', isActive: true }, TAG).id;
 }
 
-function createMatch(r: ParsedScheduleRow): void {
-  const comp = competitionFor(r.competition);
+function createMatch(r: ParsedScheduleRow, aliases: Record<string, ID> | undefined): void {
+  const comp = competitionFor(r.competition, aliases);
   db.insert(
     'matches',
     {
@@ -93,7 +94,8 @@ function createMatch(r: ParsedScheduleRow): void {
 
 /** Write a plan through `db`. Touches only sheet-owned fields. */
 export function applyPlan(plan: SyncPlan, now: string = nowISO()): SyncResult {
-  for (const r of plan.creates) createMatch(r);
+  const aliases = readSyncSettings().competitionAliases;
+  for (const r of plan.creates) createMatch(r, aliases);
 
   const patches = new Map<ID, Partial<Match>>();
   for (const u of plan.updates) patches.set(u.matchId, { ...u.patch });
@@ -102,6 +104,15 @@ export function applyPlan(plan: SyncPlan, now: string = nowISO()): SyncResult {
   for (const [id, patch] of patches) db.update('matches', id, patch, TAG);
 
   return { created: plan.creates.length, updated: plan.updates.length, missing: plan.missing.length, restored: plan.restored.length };
+}
+
+/** Names (normalized key -> first spelling) of competitions that applying `plan` would auto-create. */
+export function newCompetitionNames(plan: SyncPlan): string[] {
+  const aliases = readSyncSettings().competitionAliases;
+  const comps = db.list('competitions');
+  const out = new Map<string, string>();
+  for (const r of plan.creates) if (!resolveCompetition(r.competition, aliases, comps)) out.set(normCompetition(r.competition), r.competition);
+  return [...out.values()];
 }
 
 /** Plan against the live store (adds content links + tombstones). */

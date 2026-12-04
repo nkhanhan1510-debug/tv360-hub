@@ -20,6 +20,7 @@ import {
   showBrowserNotification,
   usePrefs,
 } from '@/features/reminders';
+import { SheetAliasesCard } from './SheetAliasesCard';
 import { MAX_SLOTS, normalizeSlots, validateNewsletterSettings, type NewsletterSettingsForm } from './lib/newsletterSettings';
 import { buildBackup, parseBackup, restoreBackup, type ParsedBackup } from './lib/backup';
 
@@ -610,6 +611,7 @@ function IntegrationsTab() {
   ];
   return (
     <div className="space-y-4">
+      <SheetAliasesCard />
       <Card>
         <CardHeader title="Kênh gửi nhắc lịch" />
         <CardBody className="space-y-2 text-sm">

@@ -464,6 +464,10 @@ export interface ScheduleSyncState {
   lastRunAt: ISODate | null;
   lastRunBy: ID | null;
   lastResult: string | null;
+  /** normalized sheet competition name -> competition id (admin-managed) */
+  competitionAliases?: Record<string, ID>;
+  /** distinct sheet competition names seen in the last sync/preview */
+  lastSeenCompetitionNames?: { key: string; name: string; count: number }[];
 }
 
 /** Single-row settings record (id = 'app'). */

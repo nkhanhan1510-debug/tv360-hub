@@ -1,13 +1,14 @@
 import { reloadCollection } from '@/data';
 import { nowISO } from '@/lib/time';
-import { applyPlan, planSync } from './apply';
+import { applyPlan, newCompetitionNames, planSync } from './apply';
+import { seenNamesFromRows } from './competitionAlias';
 import { acquireDbLock, newRunId, releaseDbLock, withTabLock } from './lock';
-import { readSyncSettings } from './syncState';
+import { readSyncSettings, writeSyncSettings } from './syncState';
 import { fetchGvizGrid } from './gviz';
 import { fetchSheetsApiAllGrids, parseTabs } from './sheetTabs';
 import { readSyncConfig, type SyncConfig } from './syncConfig';
 import { useSyncStatus } from './syncStatus';
-import type { SyncResult } from './types';
+import type { ParsedScheduleRow, SyncPreview, SyncResult } from './types';
 
 /** Another client synced within this window -> skip (soft lock). */
 export const SOFT_LOCK_MS = 4 * 60_000;
@@ -51,15 +52,11 @@ async function runLocked(opts: RunOptions, nowMs: number): Promise<SyncResult | 
   useSyncStatus.setState({ running: true });
   try {
     const hotKnown = !!apiKey;
-    const tabs = apiKey
-      ? await fetchSheetsApiAllGrids(sheetId, apiKey, opts.fetchImpl)
-      : [{ title: 'gviz', grid: await fetchGvizGrid(sheetId, opts.fetchImpl) }];
-    // gviz fallback reads a single unnamed sheet -> no tab filtering
-    const parsed = parseTabs(tabs, apiKey ? {} : { tabPattern: /./ });
-    if (!parsed.rows.length && !parsed.skipped.length) throw new Error('Không tìm thấy dòng tiêu đề (Giải đấu / Trận) trong Sheet');
+    const parsed = await fetchAndParse(sheetId, apiKey, opts.fetchImpl);
 
     const at = new Date(nowMs).toISOString();
     const plan = planSync(parsed.rows, { hotKnown, activeTabs: new Set(parsed.parsedTabs) });
+    writeSyncSettings({ lastSeenCompetitionNames: seenNamesFromRows(parsed.rows) });
     const result = applyPlan(plan, at);
     releaseDbLock(runId, summary(result));
     const dupes = plan.duplicates.map((r) => ({ sheet: r.meta.__sheet ?? '', sheetRow: r.sheetRow, reason: 'Trùng dòng', raw: [r.competition, r.date, r.title] }));
@@ -71,6 +68,7 @@ async function runLocked(opts: RunOptions, nowMs: number): Promise<SyncResult | 
       skipped: [...parsed.skipped.map((s) => ({ sheet: s.sheet, sheetRow: s.sheetRow, reason: s.reason, raw: s.raw })), ...dupes],
       inferredCount: parsed.rows.filter((r) => r.dateInferred).length,
       tabs: { found: parsed.foundTabs, selected: parsed.selectedTabs, skipped: parsed.skippedTabs },
+      preview: null,
     });
     return result;
   } catch (e) {
@@ -79,6 +77,43 @@ async function runLocked(opts: RunOptions, nowMs: number): Promise<SyncResult | 
     // unique sync_key violation etc. -> resync local state
     void reloadCollection('matches');
     useSyncStatus.setState({ running: false, error: msg, lastRunAt: nowISO() });
+    return null;
+  }
+}
+
+async function fetchAndParse(sheetId: string, apiKey: string | undefined, fetchImpl?: typeof fetch) {
+  // gviz fallback reads a single unnamed visible sheet
+  const tabs = apiKey ? await fetchSheetsApiAllGrids(sheetId, apiKey, fetchImpl) : [{ title: 'gviz', grid: await fetchGvizGrid(sheetId, fetchImpl) }];
+  const parsed = parseTabs(tabs);
+  if (!parsed.rows.length && !parsed.skipped.length) throw new Error('Không tìm thấy dòng tiêu đề (Giải đấu / Trận) trong Sheet');
+  return parsed;
+}
+
+const hotCount = (rows: ParsedScheduleRow[]) => rows.filter((r) => r.hot).length;
+
+/**
+ * "Xem trước": fetch + parse + reconcile + resolve competitions. Writes NO matches/competitions and takes no lock;
+ * only refreshes `scheduleSync.lastSeenCompetitionNames` so names can be mapped before the first sync.
+ */
+export async function previewScheduleSync(opts: Pick<RunOptions, 'config' | 'fetchImpl'> = {}): Promise<SyncPreview | null> {
+  const { sheetId, apiKey } = opts.config ?? readSyncConfig();
+  if (!sheetId || useSyncStatus.getState().running) return null;
+  try {
+    const parsed = await fetchAndParse(sheetId, apiKey, opts.fetchImpl);
+    const plan = planSync(parsed.rows, { hotKnown: !!apiKey, activeTabs: new Set(parsed.parsedTabs) });
+    writeSyncSettings({ lastSeenCompetitionNames: seenNamesFromRows(parsed.rows) });
+    const preview: SyncPreview = {
+      created: plan.creates.length,
+      updated: plan.updates.length,
+      missing: plan.missing.length,
+      restored: plan.restored.length,
+      hot: hotCount(parsed.rows),
+      newCompetitions: newCompetitionNames(plan),
+    };
+    useSyncStatus.setState({ preview, error: null, tabs: { found: parsed.foundTabs, selected: parsed.selectedTabs, skipped: parsed.skippedTabs } });
+    return preview;
+  } catch (e) {
+    useSyncStatus.setState({ error: e instanceof Error ? e.message : String(e) });
     return null;
   }
 }

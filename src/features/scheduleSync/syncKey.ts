@@ -1,3 +1,4 @@
+import { normCompetition } from './competitionAlias';
 import { norm } from '@/pages/matches/lib/pure';
 
 /** cyrb53 — small synchronous, dependency-free 53-bit string hash (used instead of async sha1). */
@@ -17,5 +18,5 @@ export function hashString(str: string, seed = 0): string {
 
 /** Stable key: hash(norm(competition)|date|norm(title)). Time is deliberately excluded. */
 export function makeSyncKey(competition: string, date: string, title: string): string {
-  return hashString(`${norm(competition)}|${date}|${norm(title)}`);
+  return hashString(`${normCompetition(competition)}|${date}|${norm(title)}`);
 }

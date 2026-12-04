@@ -42,6 +42,16 @@ export interface SyncPlan {
   duplicates: ParsedScheduleRow[];
 }
 
+/** Dry-run summary ("Xem trước"): nothing was written. */
+export interface SyncPreview {
+  created: number;
+  updated: number;
+  missing: number;
+  restored: number;
+  hot: number;
+  newCompetitions: string[];
+}
+
 export interface SyncResult {
   created: number;
   updated: number;

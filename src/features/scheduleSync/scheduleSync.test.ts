@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { csvToGrid, fetchGvizGrid } from './gviz';
-import { durationMinutes, findHeaderRow, HOT_YELLOW_RATIO, inferDateFrom, parseSchedule, parseScheduleDetailed } from './parseSchedule';
+import { durationMinutes, findHeaderRow, inferDateFrom, parseSchedule, parseScheduleDetailed } from './parseSchedule';
 import { fetchSheetsApiGrid, gridFromApiResponse, sheetsApiUrl, type SheetsApiResponse } from './sheetsApi';
 import { makeSyncKey } from './syncKey';
 import type { GridCell, SheetGrid } from './types';
@@ -170,16 +170,11 @@ describe('parseSchedule on Sheets API fixture', () => {
     expect(r.find((x) => x.title === 'Bundesliga')).toBeUndefined();
   });
 
-  describe('whole-row HOT rule', () => {
+  describe('HOT rule: title cell yellow', () => {
     const hot = (yellow: boolean | number[]) => parseSchedule(gridOf(row('L', 'A vs B', '1/3/2026', '1:00', '3:00', yellow)))[0].hot;
-    it('exposes the threshold', () => expect(HOT_YELLOW_RATIO).toBe(0.6));
     it('whole yellow row is HOT', () => expect(hot(true)).toBe(true));
-    it('only a note/other cell yellow is not HOT', () => expect(hot([2])).toBe(false));
-    it('only the title cell yellow is not HOT', () => expect(hot([3])).toBe(false));
-    it('row yellow except 1-2 cells is HOT', () => {
-      expect(hot([0, 1, 2, 3, 4, 5, 6])).toBe(true);
-      expect(hot([1, 2, 3, 4, 5, 6])).toBe(true);
-    });
+    it('only the title cell yellow is HOT', () => expect(hot([3])).toBe(true));
+    it('only another cell yellow is not HOT', () => expect(hot([2])).toBe(false));
     it('title not yellow means not HOT even if the rest is', () => expect(hot([0, 1, 2, 4, 5, 6, 7])).toBe(false));
   });
 

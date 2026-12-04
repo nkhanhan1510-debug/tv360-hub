@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseScheduleDetailed, REASON_MONTH_MISMATCH, tabMonth } from './parseSchedule';
 import { gridFromApiResponse } from './sheetsApi';
-import { parseTabs, REASON_NO_HEADER, REASON_TAB_PATTERN } from './sheetTabs';
-import { SYNC_TAB_PATTERN } from './syncConfig';
+import { parseTabs, REASON_HIDDEN, REASON_NO_HEADER, REASON_PLAN_TAB } from './sheetTabs';
+import { SYNC_TAB_EXCLUDE_PATTERN } from './syncConfig';
 import type { GridCell, SheetGrid } from './types';
 import { swapDayMonthText } from '@/lib/scheduleParsing';
 
@@ -66,20 +66,30 @@ describe('date sanity (live tháng 3 rows 166-172: "4/1/2026" + Thứ 4)', () =>
 });
 
 describe('tab selection', () => {
-  it('syncs only monthly tabs and reports the rest', () => {
+  it('syncs visible tabs with a header; skips hidden, plan and header-less tabs with reasons', () => {
     const tabs = [
-      { title: T3, grid: grid(T3) },
+      { title: T3, grid: grid(T3), hidden: true },
       { title: 'BUNDESLIGA', grid: grid('BUNDESLIGA') },
-      { title: 'Lịch trực thể thao tháng 9', grid: [[c('x')]] },
+      { title: 'Kế hoạch tháng 5', grid: grid('BUNDESLIGA') },
+      { title: 'LAVER CUP', grid: [[c('x')]] },
     ];
     const r = parseTabs(tabs);
-    expect(r.foundTabs).toHaveLength(3);
-    expect(r.selectedTabs).toEqual([T3, 'Lịch trực thể thao tháng 9']);
-    expect(r.parsedTabs).toEqual([T3]);
+    expect(r.foundTabs).toHaveLength(4);
+    expect(r.selectedTabs).toEqual(['BUNDESLIGA', 'LAVER CUP']);
+    expect(r.parsedTabs).toEqual(['BUNDESLIGA']);
     expect(r.skippedTabs).toEqual([
-      { title: 'BUNDESLIGA', reason: REASON_TAB_PATTERN },
-      { title: 'Lịch trực thể thao tháng 9', reason: REASON_NO_HEADER },
+      { title: T3, reason: REASON_HIDDEN },
+      { title: 'Kế hoạch tháng 5', reason: REASON_PLAN_TAB },
+      { title: 'LAVER CUP', reason: REASON_NO_HEADER },
     ]);
-    expect(SYNC_TAB_PATTERN.test('lich truc the thao thang 7')).toBe(true);
+    expect(SYNC_TAB_EXCLUDE_PATTERN.test('ke hoach thang 5')).toBe(true);
+    expect(SYNC_TAB_EXCLUDE_PATTERN.test('bundesliga')).toBe(false);
+  });
+  it('empty competition column falls back to the tab title', () => {
+    const g: SheetGrid = [
+      ['STT', 'Giải đấu', 'Trận', 'Ngày', 'Thời gian'].map(c),
+      ['1', '', 'A vs B', '1/4/2026', '20:00'].map(c),
+    ];
+    expect(parseScheduleDetailed(g, { tabTitle: 'LAVER CUP' }).rows[0].competition).toBe('LAVER CUP');
   });
 });
