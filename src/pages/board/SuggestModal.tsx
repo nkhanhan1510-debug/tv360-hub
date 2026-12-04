@@ -1,3 +1,4 @@
+import { parallelLevelFor } from '@/lib/conflicts';
 import { useEffect, useMemo, useState } from 'react';
 import { Sparkles, Trash2 } from 'lucide-react';
 import { db, useCollection, useLookup } from '@/data';
@@ -40,6 +41,11 @@ export function SuggestModal({ open, targets, onClose }: { open: boolean; target
       busySlots: ctx.busySlots,
       confirmations: ctx.confirmations,
       settings: ctx.settings,
+      newsletters: ctx.newsletters,
+      newsletterTasks: ctx.newsletterTasks,
+      shiftMinutes: ctx.shiftMinutes,
+      newsletterShiftsByStaff: ctx.newsletterShiftsByStaff,
+      parallelLevel: parallelLevelFor,
     });
     const seen = new Map<ID, number>();
     setRows(

@@ -1,6 +1,7 @@
 /**
  * UI helpers shared by Board / Busy / My pages: reactive board context, override flow, match chip.
  */
+import { newsletterShiftsByStaff } from '@/lib/shifts';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { useCollection, useSettings } from '@/data';
@@ -20,10 +21,14 @@ export function useBoardContext(): BoardContext {
   const busySlots = useCollection('busySlots');
   const confirmations = useCollection('availabilityConfirmations');
   const staff = useCollection('staff');
+  const newsletters = useCollection('newsletters');
+  const newsletterTasks = useCollection('newsletterTasks');
   const settings = useSettings();
+  const shiftMinutes = settings.newsletter?.shiftMinutes;
+  const newsletterShiftsMap = useMemo(() => newsletterShiftsByStaff(newsletters, newsletterTasks, { shiftMinutes }), [newsletters, newsletterTasks, shiftMinutes]);
   return useMemo(
-    () => ({ matches, assignments, busySlots, confirmations, staff, settings }),
-    [matches, assignments, busySlots, confirmations, staff, settings],
+    () => ({ matches, assignments, busySlots, confirmations, staff, settings, newsletters, newsletterTasks, shiftMinutes, newsletterShiftsByStaff: newsletterShiftsMap }),
+    [newsletterShiftsMap, matches, assignments, busySlots, confirmations, staff, settings, newsletters, newsletterTasks, shiftMinutes],
   );
 }
 

@@ -1,7 +1,12 @@
 export interface NewsletterSettingsForm {
   defaultSlots: string[];
   durationMin: number;
+  shiftMinutes: number;
 }
+
+export const DEFAULT_SHIFT_MINUTES = 60;
+export const MIN_SHIFT = 15;
+export const MAX_SHIFT = 240;
 
 export const MIN_SLOTS = 1;
 export const MAX_SLOTS = 6;
@@ -14,8 +19,9 @@ export const isValidSlot = (s: string): boolean => SLOT_RE.test(s);
 
 export const normalizeSlots = (slots: readonly string[]): string[] => [...slots].sort();
 
-export function validateNewsletterSettings(f: NewsletterSettingsForm): { slots?: string; durationMin?: string } {
-  const e: { slots?: string; durationMin?: string } = {};
+export function validateNewsletterSettings(f: NewsletterSettingsForm): { slots?: string; durationMin?: string; shiftMinutes?: string } {
+  const e: { slots?: string; durationMin?: string; shiftMinutes?: string } = {};
+  if (!Number.isInteger(f.shiftMinutes) || f.shiftMinutes < MIN_SHIFT || f.shiftMinutes > MAX_SHIFT) e.shiftMinutes = `Từ ${MIN_SHIFT} đến ${MAX_SHIFT} phút`;
   if (f.defaultSlots.length < MIN_SLOTS) e.slots = 'Cần ít nhất 1 khung giờ';
   else if (f.defaultSlots.length > MAX_SLOTS) e.slots = `Tối đa ${MAX_SLOTS} khung giờ`;
   else if (f.defaultSlots.some((s) => !isValidSlot(s))) e.slots = 'Giờ phải có dạng HH:mm (24h), ví dụ 07:00';

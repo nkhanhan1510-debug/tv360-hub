@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS: Omit<AppSettings, 'id' | 'createdAt' | 'updatedAt
   highWorkloadPct: 30,
   requireSwapApproval: true,
   scheduleSync: null,
-  newsletter: { defaultSlots: ['07:00', '17:00'], durationMin: 60 },
+  newsletter: { defaultSlots: ['07:00', '17:00'], durationMin: 60, shiftMinutes: 60 },
 };
 
 // ---------- persistence error reporting ----------

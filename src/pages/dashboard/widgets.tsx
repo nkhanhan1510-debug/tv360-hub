@@ -196,7 +196,7 @@ export function WorkloadBars({ rows, highlightId }: { rows: StaffStat[]; highlig
             <div className="mb-1 flex items-center justify-between gap-2 text-xs">
               <StaffAvatar staffId={r.staffId} size="xs" showName />
               <span className="shrink-0 tabular-nums text-fg-muted">
-                <b className={cn('text-fg', pct > 100 && 'text-danger')}>{r.matches}</b>/{r.maxPerWeek} trận · {r.hours} giờ
+                <b className={cn('text-fg', pct > 100 && 'text-danger')}>{r.matches}</b>/{r.maxPerWeek} trận{r.newsletterShifts > 0 && ` · ${r.newsletterShifts} bản tin`} · {r.totalHours} giờ
                 {r.nightMatches > 0 && ` · ${r.nightMatches} đêm`}
               </span>
             </div>

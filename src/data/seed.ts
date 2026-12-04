@@ -180,8 +180,8 @@ export function buildSeed(): Rows {
     ['Content', '#6B7280'],
   ].map(([name, color], i) => ({ ...base(), name, color, active: true, sortOrder: i }));
   const newsletterTypes = [
-    ['Bản tin bóng đá quốc tế', '#2563EB'],
-    ['Bản tin bóng đá Việt Nam', '#DC2626'],
+    ['Bản tin Sáng', '#2563EB'],
+    ['Bản tin Chiều', '#DC2626'],
   ].map(([name, color], i) => ({ ...base(), name, color, active: true, sortOrder: i }));
 
   const appSettings = [{ id: SETTINGS_ID, createdAt: now, updatedAt: now, ...DEFAULT_SETTINGS }];

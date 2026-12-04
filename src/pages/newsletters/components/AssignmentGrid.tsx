@@ -35,6 +35,9 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
   const types = useCollection('newsletterTypes');
   const staff = useCollection('staff');
   const busySlots = useCollection('busySlots');
+  const matches = useCollection('matches');
+  const assignments = useCollection('assignments');
+  const shiftMinutes = settings.newsletter?.shiftMinutes;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkKind, setBulkKind] = useState<NewsletterTaskKind>('script');
   const [bulkStaff, setBulkStaff] = useState('');
@@ -80,7 +83,7 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
         const key = `${n.id}|${t.kind}|${t.staffId}`;
         let msg = memo.get(key);
         if (msg === undefined) {
-          msg = checkStaffSlot({ staffId: t.staffId, interval, busySlots, newsletters, tasks, excludeId: n.id, durationMin })
+          msg = checkStaffSlot({ staffId: t.staffId, interval, newsletter: n, busySlots, newsletters, tasks, excludeId: n.id, durationMin, matches, assignments, maxParallelMatches: settings.maxParallelMatches, shiftMinutes })
             .map((i) => i.message)
             .join('; ');
           memo.set(key, msg);
@@ -89,7 +92,7 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
       }
     }
     return m;
-  }, [rows, tasksByNl, busySlots, newsletters, tasks, durationMin]);
+  }, [rows, tasksByNl, busySlots, newsletters, tasks, durationMin, matches, assignments, settings.maxParallelMatches, shiftMinutes]);
 
   const emptyDays = useMemo(() => {
     const have = new Set(rows.map((r) => r.date));

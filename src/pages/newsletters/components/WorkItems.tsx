@@ -20,9 +20,12 @@ export function WorkItems({ newsletter, canEdit, currentStaffId }: Props) {
   const allTasks = useCollection('newsletterTasks');
   const newsletters = useCollection('newsletters');
   const busySlots = useCollection('busySlots');
+  const matches = useCollection('matches');
+  const assignments = useCollection('assignments');
   const staff = useCollection('staff');
   const settings = useSettings();
   const durationMin = settings.newsletter?.durationMin ?? 60;
+  const shiftMinutes = settings.newsletter?.shiftMinutes;
   const staffMap = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff]);
   const options = useMemo(() => staff.filter((s) => s.status !== 'left').map((s) => ({ value: s.id, label: s.displayName })), [staff]);
   const mine = allTasks.filter((t) => t.newsletterId === newsletter.id);
@@ -32,10 +35,10 @@ export function WorkItems({ newsletter, canEdit, currentStaffId }: Props) {
     const m = new Map<string, ReturnType<typeof checkStaffSlot>>();
     for (const t of allTasks) {
       if (t.newsletterId !== newsletter.id || !t.staffId) continue;
-      m.set(`${t.id}:${t.staffId}`, checkStaffSlot({ staffId: t.staffId, interval, busySlots, newsletters, tasks: allTasks, excludeId: newsletter.id, durationMin }));
+      m.set(`${t.id}:${t.staffId}`, checkStaffSlot({ staffId: t.staffId, interval, newsletter, busySlots, newsletters, tasks: allTasks, excludeId: newsletter.id, durationMin, matches, assignments, maxParallelMatches: settings.maxParallelMatches, shiftMinutes }));
     }
     return m;
-  }, [allTasks, busySlots, newsletters, newsletter, durationMin]);
+  }, [allTasks, busySlots, newsletters, newsletter, durationMin, matches, assignments, settings.maxParallelMatches, shiftMinutes]);
 
   const setStaff = (task: NewsletterTask, value: string) => {
     const staffId = value || null;

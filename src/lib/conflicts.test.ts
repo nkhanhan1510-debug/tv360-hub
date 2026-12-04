@@ -231,3 +231,36 @@ describe('staffWorkload & suggestAssignments', () => {
     expect(s.find((x) => x.matchId === 'b')?.staffId).toBe('Tú');
   });
 });
+
+describe('parallelLevel option', () => {
+  const nl = (id: string, time: string) => ({ id, date: D, slotIndex: 0, time, status: 'draft', createdAt: T, updatedAt: T }) as never;
+  const nt = (id: string) => ({ id: 't' + id, newsletterId: id, kind: 'script', staffId: 'Tú', createdAt: T, updatedAt: T }) as never;
+  const setup = () => {
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => match(id, D, '19:00'));
+    return { a, b, c, base: { allMatches: [a, b, c], assignments: [asg('x', 'a', 'Tú'), asg('y', 'b', 'Tú')] } };
+  };
+
+  it('defaults to error and exposes structured counts', () => {
+    const { c, base } = setup();
+    const i = run(c, base).issues.find((x) => x.code === 'PARALLEL_EXCEEDED')!;
+    expect(i.level).toBe('error');
+    expect(i.details).toEqual({ count: 3, matches: 3, newsletters: 0 });
+  });
+
+  it('parallelLevel: warn downgrades; function receives counts and message text is irrelevant', () => {
+    const { c, base } = setup();
+    expect(run(c, { ...base, parallelLevel: 'warn' }).level).toBe('warn');
+    const seen: unknown[] = [];
+    const r = run(c, { ...base, parallelLevel: (k) => (seen.push(k), 'warn') });
+    expect(seen).toEqual([{ count: 3, matches: 3, newsletters: 0 }]);
+    expect(r.issues.find((x) => x.code === 'PARALLEL_EXCEEDED')!.level).toBe('warn');
+  });
+
+  it('merged mode: counts carry newsletters; level driven by counts', () => {
+    const { c, base } = setup();
+    const m = { ...base, newsletters: [nl('n1', '19:30')], newsletterTasks: [nt('n1')] };
+    const i = run(c, { ...m, parallelLevel: (k) => (k.newsletters > 0 ? 'warn' : 'error') }).issues.find((x) => x.code === 'PARALLEL_EXCEEDED')!;
+    expect(i.details).toEqual({ count: 4, matches: 3, newsletters: 1 });
+    expect(i.level).toBe('warn');
+  });
+});

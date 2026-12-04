@@ -8,6 +8,8 @@ import type {
   Competition,
   ID,
   Match,
+  Newsletter,
+  NewsletterTask,
   PublishingRecord,
   ShiftSwapRequest,
   SocialPlatform,
@@ -17,6 +19,7 @@ import type {
   TaskType,
 } from '@/types';
 import { isActiveAssignment, isActiveMatch } from '@/lib/conflicts';
+import { newsletterShifts } from '@/lib/shifts';
 import { isNightMatch, matchHours } from '@/lib/time';
 
 export interface Range {
@@ -89,15 +92,37 @@ export interface StaffStat {
   nightMatches: number;
   highPriority: number;
   maxPerWeek: number;
+  /** newsletter shifts in range (0 when newsletters not passed) */
+  newsletterShifts: number;
+  newsletterHours: number;
+  /** matches + newsletter shifts */
+  totalShifts: number;
+  totalHours: number;
 }
 
-/** Matches/hours per staff over range (only active assignments on active matches). Includes all given staff (0 if none). */
-export function staffStats(staff: Staff[], matches: Match[], assignments: Assignment[], r: Range): StaffStat[] {
+export interface NewsletterStatsInput {
+  newsletters?: Newsletter[];
+  newsletterTasks?: NewsletterTask[];
+  /** default 60 */
+  shiftMinutes?: number;
+}
+
+/**
+ * Matches/hours per staff over range (only active assignments on active matches). Includes all given staff (0 if none).
+ * Optional `nl` adds newsletter shifts (a shift belongs to the range when its newsletter time falls inside it).
+ */
+export function staffStats(
+  staff: Staff[],
+  matches: Match[],
+  assignments: Assignment[],
+  r: Range,
+  nl: NewsletterStatsInput = {},
+): StaffStat[] {
   const ms = new Map(matchesInRange(matches, r).map((m) => [m.id, m]));
   const rows = new Map<ID, StaffStat>(
     staff.map((s) => [
       s.id,
-      { staffId: s.id, name: s.displayName, color: s.color, matches: 0, hours: 0, nightMatches: 0, highPriority: 0, maxPerWeek: s.maxMatchesPerWeek },
+      { staffId: s.id, name: s.displayName, color: s.color, matches: 0, hours: 0, nightMatches: 0, highPriority: 0, maxPerWeek: s.maxMatchesPerWeek, newsletterShifts: 0, newsletterHours: 0, totalShifts: 0, totalHours: 0 },
     ]),
   );
   const seen = new Set<string>();
@@ -113,7 +138,48 @@ export function staffStats(staff: Staff[], matches: Match[], assignments: Assign
     if (isNightMatch(m.startAt)) row.nightMatches++;
     if (m.priority !== 'normal') row.highPriority++;
   }
-  return [...rows.values()].map((r2) => ({ ...r2, hours: round1(r2.hours) }));
+  if (nl.newsletters && nl.newsletterTasks) {
+    for (const s of newsletterShifts(nl.newsletters, nl.newsletterTasks, { shiftMinutes: nl.shiftMinutes })) {
+      const row = rows.get(s.staffId);
+      if (!row || !inRange(new Date(s.end), r)) continue;
+      row.newsletterShifts++;
+      row.newsletterHours += (s.end - s.start) / 3_600_000;
+    }
+  }
+  return [...rows.values()].map((r2) => ({
+    ...r2,
+    hours: round1(r2.hours),
+    newsletterHours: round1(r2.newsletterHours),
+    totalShifts: r2.matches + r2.newsletterShifts,
+    totalHours: round1(r2.hours + r2.newsletterHours),
+  }));
+}
+
+export interface TeamTotals {
+  people: number;
+  matches: number;
+  newsletterShifts: number;
+  totalShifts: number;
+  totalHours: number;
+  avgShifts: number;
+  avgHours: number;
+}
+
+/** Team totals / per-person averages on totals (matches + newsletters). */
+export function teamTotals(stats: StaffStat[]): TeamTotals {
+  const n = stats.length;
+  const sum = (f: (s: StaffStat) => number) => stats.reduce((a, s) => a + f(s), 0);
+  const totalShifts = sum((s) => s.totalShifts);
+  const totalHours = round1(sum((s) => s.totalHours));
+  return {
+    people: n,
+    matches: sum((s) => s.matches),
+    newsletterShifts: sum((s) => s.newsletterShifts),
+    totalShifts,
+    totalHours,
+    avgShifts: n ? round1(totalShifts / n) : 0,
+    avgHours: n ? round1(totalHours / n) : 0,
+  };
 }
 
 export interface Balance {

@@ -21,7 +21,7 @@ import {
   usePrefs,
 } from '@/features/reminders';
 import { SheetAliasesCard } from './SheetAliasesCard';
-import { MAX_SLOTS, normalizeSlots, validateNewsletterSettings, type NewsletterSettingsForm } from './lib/newsletterSettings';
+import { DEFAULT_SHIFT_MINUTES, MAX_SLOTS, normalizeSlots, validateNewsletterSettings, type NewsletterSettingsForm } from './lib/newsletterSettings';
 import { buildBackup, parseBackup, restoreBackup, type ParsedBackup } from './lib/backup';
 
 type Tab = 'general' | 'notifications' | 'appearance' | 'data' | 'integrations';
@@ -101,7 +101,7 @@ function GeneralTab() {
   const saved = useMemo(() => pick(settings), [settings]);
   const nlSaved = useMemo<NewsletterSettingsForm>(() => {
     const n = settings.newsletter ?? DEFAULT_SETTINGS.newsletter;
-    return { defaultSlots: [...(n?.defaultSlots ?? [])], durationMin: n?.durationMin ?? 60 };
+    return { defaultSlots: [...(n?.defaultSlots ?? [])], durationMin: n?.durationMin ?? 60, shiftMinutes: n?.shiftMinutes ?? DEFAULT_SHIFT_MINUTES };
   }, [settings.newsletter]);
   const [nl, setNl] = useState<NewsletterSettingsForm>(nlSaved);
   const dirty = JSON.stringify(form) !== JSON.stringify(saved) || JSON.stringify(nl) !== JSON.stringify(nlSaved);
@@ -123,7 +123,7 @@ function GeneralTab() {
 
   const save = () => {
     if (hasErr) return toast.error('Vui lòng sửa các trường không hợp lệ');
-    db.updateSettings({ ...form, newsletter: { defaultSlots: normalizeSlots(nl.defaultSlots), durationMin: nl.durationMin } });
+    db.updateSettings({ ...form, newsletter: { defaultSlots: normalizeSlots(nl.defaultSlots), durationMin: nl.durationMin, shiftMinutes: nl.shiftMinutes } });
     toast.success('Đã lưu cài đặt');
   };
 
@@ -243,7 +243,7 @@ function GeneralTab() {
 interface NewsletterGroupProps {
   value: NewsletterSettingsForm;
   onChange: (v: NewsletterSettingsForm) => void;
-  errors: { slots?: string; durationMin?: string };
+  errors: { slots?: string; durationMin?: string; shiftMinutes?: string };
   readOnly: boolean;
 }
 
@@ -283,7 +283,18 @@ function NewsletterGroup({ value, onChange, errors, readOnly }: NewsletterGroupP
           disabled={readOnly}
           error={errors.durationMin}
         />
+        <Input
+          label="Thời lượng ca bản tin (phút, tính ngược từ giờ lên sóng)"
+          type="number"
+          min={15}
+          max={240}
+          value={Number.isNaN(value.shiftMinutes) ? '' : value.shiftMinutes}
+          onChange={(e) => onChange({ ...value, shiftMinutes: e.target.value === '' ? NaN : Number(e.target.value) })}
+          disabled={readOnly}
+          error={errors.shiftMinutes}
+        />
       </div>
+      <p className="mt-1 text-xs text-fg-muted">Ca = [giờ bản tin − N phút, giờ bản tin]. Ví dụ bản tin 07:00, N = 60 thì ca là 06:00–07:00.</p>
       <p className="mt-1 text-xs text-fg-muted">Thay đổi chỉ áp dụng cho những ngày chưa được tạo bản tin.</p>
     </section>
   );

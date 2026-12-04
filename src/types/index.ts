@@ -219,6 +219,8 @@ export interface ConflictIssue {
   message: string;
   /** related entity id (busy slot / match) if any */
   refId?: ID;
+  /** structured counts for PARALLEL_EXCEEDED (so UIs need not parse message text) */
+  details?: { count: number; matches: number; newsletters: number };
 }
 
 export interface Assignment extends BaseEntity {
@@ -458,6 +460,8 @@ export interface NewsletterSettings {
   /** 'HH:mm' list, one newsletter per slot */
   defaultSlots: string[];
   durationMin: number;
+  /** Workload shift for a newsletter task = [time − shiftMinutes, time]. Default 60. */
+  shiftMinutes?: number;
 }
 
 export interface ScheduleSyncState {

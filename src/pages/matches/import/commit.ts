@@ -3,10 +3,11 @@
  */
 import { db, fetchActivityLogsByNote } from '@/data';
 import { checkAssignment, conflictFields, isActiveAssignment } from '@/lib/conflicts';
+import { newsletterShiftsByStaff } from '@/lib/shifts';
 import { notify } from '@/services/notify';
 import type { Assignment, ID, ImportBatch, Match, NewEntity } from '@/types';
 import { TASKS_ENABLED } from '@/lib/features';
-import { buildTasks, mainRoleId, templatesFor } from '../lib/ops';
+import { buildTasks, mainRoleId, parallelLevelFor, templatesFor } from '../lib/ops';
 import { norm } from '../lib/pure';
 import { collectMissing, validateRows, type ImportContext, type ImportOptions, type ImportRow, type RawRow } from './parser';
 
@@ -109,6 +110,9 @@ export function commitImport(input: CommitInput): CommitResult {
   const busySlots = db.list('busySlots');
   const confirmations = db.list('availabilityConfirmations');
   const settings = db.settings();
+  const newsletters = db.list('newsletters');
+  const newsletterTasks = db.list('newsletterTasks');
+  const nlShiftsByStaff = newsletterShiftsByStaff(newsletters, newsletterTasks, { shiftMinutes: settings.newsletter?.shiftMinutes });
   // working copies so conflicts between imported rows are detected
   const workMatches: Match[] = [...db.list('matches')];
   const workAssigns: Assignment[] = [...db.list('assignments')];
@@ -122,7 +126,7 @@ export function commitImport(input: CommitInput): CommitResult {
       if (workAssigns.some((a) => a.matchId === m.id && a.staffId === sid && isActiveAssignment(a))) continue;
       const staff = staffById.get(sid);
       if (!staff) continue;
-      const res = checkAssignment({ match: m, staff, allMatches: workMatches, assignments: workAssigns, busySlots, confirmations, settings, allStaff: staffList });
+      const res = checkAssignment({ match: m, staff, allMatches: workMatches, assignments: workAssigns, busySlots, confirmations, settings, allStaff: staffList, newsletters, newsletterTasks, newsletterShiftsByStaff: nlShiftsByStaff, shiftMinutes: settings.newsletter?.shiftMinutes, parallelLevel: parallelLevelFor });
       if (res.level === 'blocked') continue;
       const f = conflictFields(res);
       if (f.hasConflict) conflicts++;

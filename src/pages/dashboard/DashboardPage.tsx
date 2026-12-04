@@ -1,3 +1,4 @@
+import { newsletterShifts } from '@/lib/shifts';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -18,7 +19,7 @@ import {
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, StatCard, Tabs } from '@/components/ui';
 import { DateRangeNav, StaffAvatar } from '@/components/shared';
 import { useAuth } from '@/auth';
-import { useCollection } from '@/data';
+import { useCollection, useSettings } from '@/data';
 import { cn } from '@/lib/cn';
 import { addWeeksStr, dayRange, formatVN, localDateStr, weekDays, weekLabel, weekRange, weekStart, weekdayVN } from '@/lib/time';
 import type { Match } from '@/types';
@@ -28,6 +29,7 @@ import {
   nearestMatchWeek,
   staffByMatch,
   staffStats,
+  teamTotals,
 } from '@/pages/reports/aggregations';
 import { dutyStaff, unconfirmedStaff } from './helpers';
 import { ActivityFeed, DayTimeline, HotMatchList, MatchRow, WorkloadBars } from './widgets';
@@ -52,6 +54,9 @@ export default function DashboardPage() {
 
   const matches = useCollection('matches');
   const assignments = useCollection('assignments');
+  const newsletters = useCollection('newsletters');
+  const newsletterTasks = useCollection('newsletterTasks');
+  const shiftMinutes = useSettings().newsletter?.shiftMinutes;
   const staff = useCollection('staff');
   const confirmations = useCollection('availabilityConfirmations');
   const logs = useCollection('activityLogs');
@@ -103,9 +108,13 @@ export default function DashboardPage() {
   const staffMap = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff]);
   const compMap = useMemo(() => new Map(competitions.map((c) => [c.id, c])), [competitions]);
   const workload = useMemo(
-    () => staffStats(dutyStaff(staff), matches, assignments, weekRange(week)).sort((a, b) => b.matches - a.matches || a.name.localeCompare(b.name)),
-    [staff, matches, assignments, week],
+    () =>
+      staffStats(dutyStaff(staff), matches, assignments, weekRange(week), { newsletters, newsletterTasks, shiftMinutes }).sort(
+        (a, b) => b.totalShifts - a.totalShifts || a.name.localeCompare(b.name),
+      ),
+    [staff, matches, assignments, week, newsletters, newsletterTasks, shiftMinutes],
   );
+  const team = useMemo(() => teamTotals(workload), [workload]);
 
   const unconfirmed = useMemo(() => unconfirmedStaff(staff, confirmations, nextWeek), [staff, confirmations, nextWeek]);
   const meUnconfirmed = !!meId && unconfirmed.some((s) => s.id === meId);
@@ -118,6 +127,14 @@ export default function DashboardPage() {
   const go = (path: string) => navigate(path);
   const mq = (filter: string) => go(`/matches?week=${week}&filter=${filter}`);
   const myWork = workload.find((w) => w.staffId === meId);
+  const myNlShifts = useMemo(
+    () => (meId ? newsletterShifts(newsletters, newsletterTasks, { shiftMinutes }).filter((s) => s.staffId === meId) : []),
+    [newsletters, newsletterTasks, shiftMinutes, meId],
+  );
+  const nlToday = myNlShifts.filter((s) => localDateStr(new Date(s.end)) === today).length;
+  const { start: wkStart, end: wkEnd } = weekRange(week);
+  const nlWeek = myNlShifts.filter((s) => s.end >= wkStart.getTime() && s.end < wkEnd.getTime()).length;
+  const splitHint = (matchesN: number, nlN: number) => `${matchesN} trận · ${nlN} bản tin`;
 
   return (
     <div className="space-y-4">
@@ -151,11 +168,11 @@ export default function DashboardPage() {
       {/* ---------- KPI ---------- */}
       {mine ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <StatCard label="Ca trực hôm nay" value={todayMatches.length} icon={<Clock size={18} />} tone="primary" onClick={() => go('/my')} />
+          <StatCard label="Ca trực hôm nay" value={todayMatches.length + nlToday} hint={splitHint(todayMatches.length, nlToday)} icon={<Clock size={18} />} tone="primary" onClick={() => go('/my')} />
           <StatCard
             label="Ca trực trong tuần"
-            value={weekMatches.length}
-            hint={myWork ? `${myWork.hours} giờ · giới hạn ${myWork.maxPerWeek} trận` : undefined}
+            value={weekMatches.length + nlWeek}
+            hint={myWork ? `${myWork.matches} trận · ${myWork.newsletterShifts} bản tin · ${myWork.totalHours} giờ · giới hạn ${myWork.maxPerWeek} trận` : undefined}
             icon={<CalendarDays size={18} />}
             onClick={() => go('/my')}
           />
@@ -308,7 +325,7 @@ export default function DashboardPage() {
       {/* ---------- Workload / tasks / activity ---------- */}
       <div className="grid gap-4 xl:grid-cols-3">
         <Card>
-          <CardHeader title="Khối lượng thành viên" description={`${weekLabel(week)} · so với giới hạn trận/tuần`} />
+          <CardHeader title="Khối lượng thành viên" description={`${weekLabel(week)} · so với giới hạn trận/tuần · TB ${team.avgShifts} ca (${team.avgHours} giờ)/người`} />
           <CardBody>
             <WorkloadBars rows={workload} highlightId={meId} />
           </CardBody>

@@ -17,7 +17,7 @@ import { useAuth } from '@/auth';
 import { Badge, Button, Card, CardHeader, Checkbox, EmptyState, PageHeader, Select, Tabs, Tooltip, useConfirm, useToast } from '@/components/ui';
 import { CompetitionBadge, ConflictBadge, DateRangeNav, StaffAvatar } from '@/components/shared';
 import { cn } from '@/lib/cn';
-import { isActiveAssignment, isActiveMatch, staffWorkload, type ConflictResult } from '@/lib/conflicts';
+import { isActiveAssignment, isActiveMatch, staffWorkload, type ConflictResult, type WorkloadExtra } from '@/lib/conflicts';
 import { formatVN, localDateStr, weekDays, weekStart, weekdayVN } from '@/lib/time';
 import type { Assignment, Competition, ID, Match } from '@/types';
 import {
@@ -36,10 +36,18 @@ import {
 import { AssignMatchModal } from './AssignMatchModal';
 import { SuggestModal } from './SuggestModal';
 import { SwapRequestsPanel } from './SwapRequestsPanel';
+import { workloadExtra } from './assignmentLogic';
 import { LEVEL_TINT, MatchChip, useBoardContext, useOverrideFlow } from './shared';
 
 type Tab = 'board' | 'diff' | 'swaps';
 type DragData = { kind: 'match'; matchId: ID } | { kind: 'assignment'; assignmentId: ID; matchId: ID; staffId: ID };
+
+/** Weekly workload incl. newsletters (zeros for newsletter fields when no newsletter data). */
+function staffWorkloadWith(id: string, ws: string, ctx: ReturnType<typeof useBoardContext>, extra?: WorkloadExtra) {
+  if (extra) return staffWorkload(id, ws, ctx.matches, ctx.assignments, undefined, extra);
+  const w = staffWorkload(id, ws, ctx.matches, ctx.assignments);
+  return { ...w, newsletterShifts: 0, newsletterHours: 0, totalShifts: w.matches, totalHours: w.hours };
+}
 
 export default function BoardPage() {
   const [params, setParams] = useSearchParams();
@@ -75,6 +83,12 @@ export default function BoardPage() {
   const lackingFiltered = lacking.filter((m) => (!compFilter || m.competitionId === compFilter) && (!dayFilter || localDateStr(m.startAt) === dayFilter));
   const staffRows = useMemo(() => assignableStaff(ctx.staff).sort((a, b) => a.displayName.localeCompare(b.displayName, 'vi')), [ctx.staff]);
   const matchById = useMemo(() => new Map(ctx.matches.map((m) => [m.id, m])), [ctx.matches]);
+  const workloads = useMemo(() => {
+    const extra = workloadExtra(ctx);
+    const out = new Map<string, ReturnType<typeof staffWorkloadWith>>();
+    for (const s of staffRows) out.set(s.id, staffWorkloadWith(s.id, ws, ctx, extra));
+    return out;
+  }, [staffRows, ws, ctx]);
   const diff = useMemo(
     () => computeWeekDiff(ws, ctx.matches, ctx.assignments, publications, swappedAssignmentIds(swaps)),
     [ws, ctx.matches, ctx.assignments, publications, swaps],
@@ -303,7 +317,7 @@ export default function BoardPage() {
                   </thead>
                   <tbody>
                     {staffRows.map((s) => {
-                      const wl = staffWorkload(s.id, ws, ctx.matches, ctx.assignments);
+                      const wl = workloads.get(s.id) ?? staffWorkloadWith(s.id, ws, ctx, workloadExtra(ctx));
                       const lv = dragLevels?.get(s.id);
                       const confirmed = ctx.confirmations.some((c) => c.staffId === s.id && c.weekStart === ws);
                       return (
@@ -311,7 +325,7 @@ export default function BoardPage() {
                           <td className={cn('sticky left-0 z-10 border-b border-r border-border bg-surface p-2 align-top', lv && LEVEL_TINT[lv.level])}>
                             <StaffAvatar staff={s} showName />
                             <div className="mt-1 text-[10px] text-fg-muted">
-                              {wl.matches}/{s.maxMatchesPerWeek} trận · {wl.hours.toFixed(1)}h
+                              {wl.matches}/{s.maxMatchesPerWeek} trận{wl.newsletterShifts > 0 && ` · ${wl.newsletterShifts} bản tin`} · {wl.totalHours.toFixed(1)}h
                             </div>
                             {!confirmed && <div className="text-[10px] text-warning">Chưa xác nhận lịch</div>}
                             {lv && <ConflictBadge level={lv.level} issues={lv.issues} className="mt-1" />}

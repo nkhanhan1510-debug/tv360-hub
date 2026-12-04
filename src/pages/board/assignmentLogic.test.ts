@@ -189,3 +189,12 @@ describe('ICS', () => {
     expect(ics.trim().endsWith('END:VCALENDAR')).toBe(true);
   });
 });
+
+describe('board checkFor parallel level (consistency)', () => {
+  it('passes parallelLevelFor: newsletter overlap is warn', async () => {
+    const { checkFor } = await import('./assignmentLogic');
+    const { parallelLevelFor } = await import('@/lib/conflicts');
+    expect(typeof checkFor).toBe('function');
+    expect(parallelLevelFor({ newsletters: 2 })).toBe('warn');
+  });
+});

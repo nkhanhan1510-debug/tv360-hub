@@ -4,7 +4,7 @@ import { AlertTriangle, CalendarSearch, Moon, Repeat, ShieldAlert } from 'lucide
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button, Input, PageHeader, StatCard, Tabs } from '@/components/ui';
 import { DateRangeNav } from '@/components/shared';
-import { useCollection } from '@/data';
+import { useCollection, useSettings } from '@/data';
 import { addDaysStr, dayRange, formatVN, localDateStr, weekRange, weekStart } from '@/lib/time';
 import type { Row } from '@/lib/csv';
 import {
@@ -21,6 +21,7 @@ import {
   staffNames,
   staffStats,
   taskStats,
+  teamTotals,
   taskTypeNames,
   type CountRow,
   type Range,
@@ -89,6 +90,9 @@ export default function ReportsPage() {
   const taskTypes = useCollection('taskTypes');
   const publishing = useCollection('publishingRecords');
   const swaps = useCollection('shiftSwapRequests');
+  const newsletters = useCollection('newsletters');
+  const newsletterTasks = useCollection('newsletterTasks');
+  const shiftMinutes = useSettings().newsletter?.shiftMinutes;
 
   const [mode, setMode] = useState<Mode>('week');
   const [week, setWeek] = useState(() => weekStart(new Date()));
@@ -123,14 +127,17 @@ export default function ReportsPage() {
   // ---------- aggregations ----------
   const now = useMemo(() => new Date(), []);
   const inRangeMatches = useMemo(() => matchesInRange(matches, range), [matches, range]);
-  const perStaff = useMemo(() => staffStats(staff, matches, assignments, range), [staff, matches, assignments, range]);
+  const perStaff = useMemo(() => staffStats(staff, matches, assignments, range, { newsletters, newsletterTasks, shiftMinutes }),
+    [staff, matches, assignments, range, newsletters, newsletterTasks, shiftMinutes],
+  );
   /** staff shown in workload: active members, or anyone who had shifts in the range */
   const workRows = useMemo(
-    () => perStaff.filter((r) => r.matches > 0 || staff.find((s) => s.id === r.staffId)?.status === 'active'),
+    () => perStaff.filter((r) => r.totalShifts > 0 || staff.find((s) => s.id === r.staffId)?.status === 'active'),
     [perStaff, staff],
   );
-  const bal = useMemo(() => balance(workRows.map((r) => r.matches)), [workRows]);
-  const balHours = useMemo(() => balance(workRows.map((r) => r.hours)), [workRows]);
+  const bal = useMemo(() => balance(workRows.map((r) => r.totalShifts)), [workRows]);
+  const balHours = useMemo(() => balance(workRows.map((r) => r.totalHours)), [workRows]);
+  const team = useMemo(() => teamTotals(workRows), [workRows]);
   const byComp = useMemo(() => matchesByCompetition(matches, competitions, range), [matches, competitions, range]);
   const bySport = useMemo(() => matchesBySport(matches, competitions, sports, range), [matches, competitions, sports, range]);
   const byChannel = useMemo(() => matchesByChannel(matches, channels, range), [matches, channels, range]);
@@ -146,8 +153,12 @@ export default function ReportsPage() {
   // ---------- table rows ----------
   const staffCols: Column[] = [
     { key: 'name', label: 'Thành viên' },
-    { key: 'matches', label: 'Số trận', align: 'right' },
-    { key: 'hours', label: 'Số giờ trực', align: 'right' },
+    { key: 'matches', label: 'Ca trận', align: 'right' },
+    { key: 'nl', label: 'Ca bản tin', align: 'right' },
+    { key: 'total', label: 'Tổng ca', align: 'right' },
+    { key: 'hours', label: 'Giờ trận', align: 'right' },
+    { key: 'nlHours', label: 'Giờ bản tin', align: 'right' },
+    { key: 'totalHours', label: 'Tổng giờ', align: 'right' },
     { key: 'night', label: 'Trận đêm', align: 'right' },
     { key: 'high', label: 'Trận ưu tiên cao', align: 'right' },
     { key: 'limit', label: 'Giới hạn (theo kỳ)', align: 'right' },
@@ -158,7 +169,11 @@ export default function ReportsPage() {
     return {
       name: r.name,
       matches: r.matches,
+      nl: r.newsletterShifts,
+      total: r.totalShifts,
       hours: r.hours,
+      nlHours: r.newsletterHours,
+      totalHours: r.totalHours,
       night: r.nightMatches,
       high: r.highPriority,
       limit,
@@ -167,8 +182,12 @@ export default function ReportsPage() {
   });
   const staffFooter: Row = {
     name: 'Tổng',
-    matches: workRows.reduce((a, r) => a + r.matches, 0),
+    matches: team.matches,
+    nl: team.newsletterShifts,
+    total: team.totalShifts,
     hours: round1(workRows.reduce((a, r) => a + r.hours, 0)),
+    nlHours: round1(workRows.reduce((a, r) => a + r.newsletterHours, 0)),
+    totalHours: team.totalHours,
     night: workRows.reduce((a, r) => a + r.nightMatches, 0),
     high: workRows.reduce((a, r) => a + r.highPriority, 0),
   };
@@ -254,17 +273,17 @@ export default function ReportsPage() {
       </div>
 
       <ReportSection
-        title="Số trận & số giờ trực theo thành viên"
-        description="Chỉ tính phân công đang hiệu lực trên trận chưa hủy/hoãn. Số giờ đã gồm thời gian đệm."
+        title="Khối lượng ca trận & bản tin theo thành viên"
+        description="Chỉ tính phân công đang hiệu lực trên trận chưa hủy/hoãn. Gồm cả ca bản tin. Số giờ trận đã gồm thời gian đệm."
         fileName={`bao-cao-workload_${fileTag}`}
         columns={staffCols}
         rows={staffRows}
         footer={staffFooter}
         extra={
           <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-            <Metric label="Trung bình trận / người" value={bal.mean} />
-            <Metric label="Độ lệch chuẩn (trận)" value={bal.std} hint={`Hệ số biến thiên ${bal.cv}%`} warn={bal.cv > 50} />
-            <Metric label="Nhiều nhất – ít nhất (trận)" value={`${bal.max} – ${bal.min}`} hint={`Chênh lệch ${bal.spread}`} warn={bal.spread > 3} />
+            <Metric label="Trung bình ca / người" value={team.avgShifts} hint={`${team.avgHours} giờ / người`} />
+            <Metric label="Độ lệch chuẩn (ca)" value={bal.std} hint={`Hệ số biến thiên ${bal.cv}%`} warn={bal.cv > 50} />
+            <Metric label="Nhiều nhất – ít nhất (ca)" value={`${bal.max} – ${bal.min}`} hint={`Chênh lệch ${bal.spread}`} warn={bal.spread > 3} />
             <Metric label="Độ lệch chuẩn (giờ)" value={balHours.std} hint={`Trung bình ${balHours.mean} giờ`} />
           </div>
         }
@@ -277,8 +296,9 @@ export default function ReportsPage() {
               <YAxis yAxisId="r" orientation="right" {...axisProps} />
               <Tooltip {...tooltipStyle} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar yAxisId="l" dataKey="matches" name="Số trận" fill={C_PRIMARY} radius={[4, 4, 0, 0]} />
-              <Bar yAxisId="r" dataKey="hours" name="Số giờ" fill={C_INFO} radius={[4, 4, 0, 0]} />
+              <Bar yAxisId="l" dataKey="matches" name="Ca trận" stackId="s" fill={C_PRIMARY} />
+              <Bar yAxisId="l" dataKey="newsletterShifts" name="Ca bản tin" stackId="s" fill={C_WARN} radius={[4, 4, 0, 0]} />
+              <Bar yAxisId="r" dataKey="totalHours" name="Tổng giờ" fill={C_INFO} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         }

@@ -3,7 +3,7 @@
  * All writes go through `db`; notifications through `notify`.
  */
 import { db } from '@/data';
-import { checkAssignment, conflictFields, evaluateOverride, isActiveAssignment, MATCH_UI_RULES, type ConflictResult } from '@/lib/conflicts';
+import { checkAssignment, conflictFields, evaluateOverride, isActiveAssignment, MATCH_PARALLEL_LEVEL, MATCH_UI_RULES, parallelLevelFor, type ConflictResult } from '@/lib/conflicts';
 import { TASKS_ENABLED } from '@/lib/features';
 import { formatVN } from '@/lib/time';
 import { notify } from '@/services/notify';
@@ -66,21 +66,29 @@ export function checkFor(match: Match, staffId: ID, excludeAssignmentId?: ID, ex
   if (!staff) return null;
   const allMatches = db.list('matches').map((m) => (m.id === match.id ? match : m));
   if (!allMatches.some((m) => m.id === match.id)) allMatches.push(match);
-  return checkAssignment({
+  const settings = db.settings();
+  const res = checkAssignment({
     match,
     staff,
     allMatches,
     assignments: [...db.list('assignments'), ...extraAssignments],
     busySlots: db.list('busySlots'),
     confirmations: db.list('availabilityConfirmations'),
-    settings: db.settings(),
+    settings,
     excludeAssignmentId,
     roleId,
     allStaff: db.list('staff'),
     rules: MATCH_UI_RULES,
     compactMessages: true,
+    newsletters: db.list('newsletters'),
+    newsletterTasks: db.list('newsletterTasks'),
+    shiftMinutes: settings.newsletter?.shiftMinutes,
+    parallelLevel: parallelLevelFor,
   });
+  return res;
 }
+
+export { MATCH_PARALLEL_LEVEL, parallelLevelFor };
 
 export const activeAssignmentsOf = (matchId: ID) => db.list('assignments').filter((a) => a.matchId === matchId && isActiveAssignment(a));
 

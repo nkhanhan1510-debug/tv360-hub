@@ -5,12 +5,13 @@ import { useAuth } from '@/auth';
 import { Badge, Button, Modal, Select } from '@/components/ui';
 import { CompetitionBadge, ConflictBadge, StaffAvatar, StatusBadge } from '@/components/shared';
 import { cn } from '@/lib/cn';
-import { staffWorkload } from '@/lib/conflicts';
+import { staffWorkload, type WorkloadWithNewsletters } from '@/lib/conflicts';
 import { formatVN, matchEnd, nightLabel, weekStart } from '@/lib/time';
 import type { ID } from '@/types';
 import {
   assignStaff,
   assignableStaff,
+  workloadExtra,
   changeRole,
   checkFor,
   matchAssignments,
@@ -42,8 +43,10 @@ export function AssignMatchModal({ matchId, onClose }: { matchId: ID | null; onC
     const ws = weekStart(match.startAt);
     return sortCandidates(
       assignableStaff(ctx.staff).map((s) => {
-        const wl = staffWorkload(s.id, ws, ctx.matches, ctx.assignments);
-        return { staff: s, result: checkFor(ctx, match, s), matches: wl.matches, hours: wl.hours };
+        const extra = workloadExtra(ctx);
+        const wl = extra ? staffWorkload(s.id, ws, ctx.matches, ctx.assignments, undefined, extra) : staffWorkload(s.id, ws, ctx.matches, ctx.assignments);
+        const total: number = extra ? (wl as WorkloadWithNewsletters).totalHours : wl.hours;
+        return { staff: s, result: checkFor(ctx, match, s), matches: wl.matches, hours: total };
       }),
     );
   }, [match, ctx]);

@@ -15,7 +15,9 @@ describe('normalizeSlots', () => {
 });
 
 describe('validateNewsletterSettings', () => {
-  const ok = { defaultSlots: ['07:00', '18:00'], durationMin: 60 };
+  const ok = { defaultSlots: ['07:00', '18:00'], durationMin: 60, shiftMinutes: 60 };
+  it.each([14, 241, NaN, 30.5])('rejects shift %s', (d) => expect(validateNewsletterSettings({ ...ok, shiftMinutes: d }).shiftMinutes).toBeTruthy());
+  it.each([15, 60, 240])('accepts shift %s', (d) => expect(validateNewsletterSettings({ ...ok, shiftMinutes: d })).toEqual({}));
   it('accepts valid', () => expect(validateNewsletterSettings(ok)).toEqual({}));
   it('rejects bad format', () => expect(validateNewsletterSettings({ ...ok, defaultSlots: ['7:5'] }).slots).toBeTruthy());
   it('rejects 25:00', () => expect(validateNewsletterSettings({ ...ok, defaultSlots: ['25:00'] }).slots).toBeTruthy());

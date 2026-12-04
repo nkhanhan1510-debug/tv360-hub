@@ -13,7 +13,10 @@ import {
   publishingByPlatform,
   staffStats,
   taskStats,
+  teamTotals,
 } from './aggregations';
+import { newsletterShifts } from '@/lib/shifts';
+import type { Newsletter, NewsletterTask } from '@/types';
 
 const ts = '2026-01-01T00:00:00.000Z';
 const base = (id: string) => ({ id, createdAt: ts, updatedAt: ts });
@@ -193,5 +196,24 @@ describe('nearestMatchWeek', () => {
   it('returns week of closest match', () => {
     expect(nearestMatchWeek(M, new Date('2026-11-08T00:00:00Z'), weekStart)).toBe('2026-09-28');
     expect(nearestMatchWeek([], new Date(), weekStart)).toBeNull();
+  });
+});
+
+describe('newsletter workload in reports', () => {
+  const nl = (id: string, date: string, time: string): Newsletter => ({ ...base(id), date, slotIndex: 0, time, status: 'draft' });
+  const nt = (id: string, newsletterId: string, kind: NewsletterTask['kind'], staffId: string): NewsletterTask => ({ ...base(id), newsletterId, kind, staffId });
+  const W = weekRange(weekStart(fromLocalInput('2026-10-28', '12:00')));
+  const newsletters = [nl('n1', '2026-10-28', '00:30'), nl('n2', '2026-10-29', '07:00')];
+  const tasks = [nt('t1', 'n1', 'script', 's1'), nt('t2', 'n1', 'voice', 's1'), nt('t3', 'n2', 'edit_h', 's2')];
+
+  it('00:30 newsletter starts 23:30 previous day', () => {
+    const [sh] = newsletterShifts(newsletters, tasks).filter((x) => x.refId === 'n1');
+    expect(new Date(sh.start).getTime()).toBe(new Date(fromLocalInput('2026-10-27', '23:30')).getTime());
+  });
+
+  it('staffStats adds newsletter columns and team averages use totals', () => {
+    const rows = staffStats([staff('s1', 'A'), staff('s2', 'B')], [], [], W, { newsletters, newsletterTasks: tasks });
+    expect(rows[0]).toMatchObject({ matches: 0, newsletterShifts: 1, newsletterHours: 1, totalShifts: 1, totalHours: 1 });
+    expect(teamTotals(rows)).toMatchObject({ totalShifts: 2, totalHours: 2, avgShifts: 1, avgHours: 1 });
   });
 });

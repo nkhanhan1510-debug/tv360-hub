@@ -8,6 +8,7 @@
 import { db } from '@/data';
 import { managerIds, notify } from '@/services/notify';
 import { conflictFields, evaluateOverride, isActiveAssignment, isActiveMatch, type ConflictResult } from '@/lib/conflicts';
+import { newsletterShiftsByStaff } from '@/lib/shifts';
 import { formatVN, nowISO, weekStart } from '@/lib/time';
 import type { Assignment, AssignmentStatus, BusySlot, DateStr, ID, Match, ShiftSwapRequest } from '@/types';
 import {
@@ -33,12 +34,20 @@ export interface OverrideInput {
 
 /** Snapshot context from the store. */
 export function boardContext(): BoardContext {
+  const settings = db.settings();
+  const newsletters = db.list('newsletters');
+  const newsletterTasks = db.list('newsletterTasks');
+  const shiftMinutes = settings.newsletter?.shiftMinutes;
   return {
+    newsletters,
+    newsletterTasks,
+    shiftMinutes,
+    newsletterShiftsByStaff: newsletterShiftsByStaff(newsletters, newsletterTasks, { shiftMinutes }),
     matches: db.list('matches'),
     assignments: db.list('assignments'),
     busySlots: db.list('busySlots'),
     confirmations: db.list('availabilityConfirmations'),
-    settings: db.settings(),
+    settings,
     staff: db.list('staff'),
   };
 }

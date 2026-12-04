@@ -102,4 +102,25 @@ describe('import commit / undo', () => {
     expect(r.errors).toBe(1);
     expect(r.skipped).toBe(1);
   });
+
+  it('import path includes newsletter shifts (merged parallel warning)', async () => {
+    const raw = rawUNL();
+    const T = '2026-01-01T00:00:00.000Z';
+    const tu = db.list('staff').find((x) => x.displayName === 'Tú')!;
+    const probe = commitImport({ raw, skipped: new Set(), options: opts, fileName: 'p', source: 'csv', mapping: {}, generateTasks: false });
+    const pm = db.get('matches', db.list('assignments').find((a) => a.staffId === tu.id)!.matchId)!;
+    const at = new Date(new Date(pm.startAt).getTime() + 30 * 60_000).toISOString();
+    const date = formatVN(at, 'yyyy-MM-dd');
+    const time = formatVN(at, 'HH:mm');
+    await undoImport(probe.batch.id);
+    db.updateSettings({ maxParallelMatches: 1 });
+    useDbStore.setState((st) => ({ data: { ...st.data,
+      newsletters: [{ id: 'nlx', date, slotIndex: 0, time, status: 'draft', createdAt: T, updatedAt: T }],
+      newsletterTasks: [{ id: 'tnlx', newsletterId: 'nlx', kind: 'script', staffId: tu.id, createdAt: T, updatedAt: T }] } }) as never);
+    commitImport({ raw, skipped: new Set(), options: opts, fileName: 'a', source: 'csv', mapping: {}, generateTasks: false });
+    const issues = db.list('assignments').flatMap((a) => a.conflictDetails ?? []);
+    const par = issues.find((i) => i.code === 'PARALLEL_EXCEEDED' && (i.details?.newsletters ?? 0) > 0);
+    expect(par).toBeTruthy();
+    expect(par!.level).toBe('warn');
+  });
 });

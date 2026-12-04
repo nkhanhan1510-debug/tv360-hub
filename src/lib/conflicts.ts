@@ -15,6 +15,7 @@ import type {
   NewsletterTask,
   Staff,
 } from '@/types';
+import { concurrencyMessage, newsletterWindow, matchShifts, maxConcurrent, newsletterShifts, newsletterShiftsByStaff, type Shift } from './shifts';
 import { formatVN, fromLocalInput, isNightMatch, matchHours, matchInterval, overlaps, weekRange, weekStart } from './time';
 
 export type { ConflictIssue, ConflictLevel, ConflictCode };
@@ -42,6 +43,32 @@ export interface CheckAssignmentInput {
   rules?: ConflictCode[];
   /** short Vietnamese messages for parallel overload ("Trùng N trận cùng khung giờ") */
   compactMessages?: boolean;
+  /** when BOTH newsletters and newsletterTasks are given, parallel check merges match + newsletter shifts */
+  newsletters?: Newsletter[];
+  newsletterTasks?: NewsletterTask[];
+  /** newsletter shift length in minutes (settings.newsletter.shiftMinutes); default 60 */
+  shiftMinutes?: number;
+  /** precomputed newsletter shifts per staff (perf); when absent they are computed from newsletters/tasks */
+  newsletterShiftsByStaff?: Map<ID, Shift[]>;
+  /**
+   * Level of PARALLEL_EXCEEDED. Default 'error'. May be a function of the structured
+   * overlap counts (merged mode only; matches-only overlaps pass newsletters = 0).
+   */
+  parallelLevel?: ParallelLevel | ((counts: ParallelCounts) => ParallelLevel);
+}
+
+export type ParallelLevel = 'error' | 'warn';
+export interface ParallelCounts { count: number; matches: number; newsletters: number }
+
+/** Level for matches-only parallel overload (needs override). */
+export const MATCH_PARALLEL_LEVEL: ParallelLevel = 'error';
+
+/**
+ * Shared by Matches, Board, My page, modals, swap and recheck so every surface yields the same level:
+ * overlaps involving newsletters are only a warning; matches-only use MATCH_PARALLEL_LEVEL.
+ */
+export function parallelLevelFor(counts: { newsletters: number }): ParallelLevel {
+  return counts.newsletters > 0 ? 'warn' : MATCH_PARALLEL_LEVEL;
 }
 
 /** Only the warnings surfaced in the Matches assignment UI. */
@@ -58,6 +85,17 @@ export const isActiveAssignment = (a: Assignment) => a.status !== 'cancelled' &&
 export const isActiveMatch = (m: Match) => m.status !== 'cancelled' && m.status !== 'postponed';
 
 const fmtRange = (s: Date | string, e: Date | string) => `${formatVN(s, 'HH:mm dd/MM')}–${formatVN(e, 'HH:mm dd/MM')}`;
+
+/** First overlapping shift, preferring a match (so refId points at a match id when one exists). */
+function pickHit(shifts: Shift[], start: number, end: number): Shift | undefined {
+  const hits = shifts.filter((s) => s.start < end && s.end > start);
+  return hits.find((s) => s.kind === 'match') ?? hits[0];
+}
+
+function resolveParallelLevel(opt: CheckAssignmentInput['parallelLevel'], counts: ParallelCounts): ParallelLevel {
+  if (typeof opt === 'function') return opt(counts);
+  return opt ?? 'error';
+}
 
 export function checkAssignment(input: CheckAssignmentInput): ConflictResult {
   const { match, staff, allMatches, assignments, busySlots, confirmations, settings, excludeAssignmentId } = input;
@@ -102,15 +140,36 @@ export function checkAssignment(input: CheckAssignmentInput): ConflictResult {
     const o = matchInterval(m);
     return overlaps(iv.start, iv.end, o.start, o.end);
   });
-  if (overlapping.length > 0) {
+  const nlMap =
+    input.newsletters && input.newsletterTasks
+      ? (input.newsletterShiftsByStaff ?? newsletterShiftsByStaff(input.newsletters, input.newsletterTasks, { shiftMinutes: input.shiftMinutes }))
+      : undefined;
+  if (input.newsletters && input.newsletterTasks) {
+    const mineShifts = [
+      ...matchShifts(allMatches, mine.filter((a) => a.matchId !== match.id)),
+      ...(nlMap?.get(staff.id) ?? []),
+    ];
+    const c = maxConcurrent(mineShifts, { start: iv.start, end: iv.end, kind: 'match' });
+    if (c.count > 1) {
+      const hit = pickHit(mineShifts, iv.start.getTime(), iv.end.getTime());
+      if (c.count <= settings.maxParallelMatches) {
+        issues.push({ code: 'PARALLEL_OK', level: 'warn', message: `Trực song song ${c.count} việc`, refId: hit?.refId });
+      } else {
+        const counts: ParallelCounts = { count: c.count, matches: c.matches, newsletters: c.newsletters };
+        issues.push({ code: 'PARALLEL_EXCEEDED', level: resolveParallelLevel(input.parallelLevel, counts), message: concurrencyMessage(c), refId: hit?.refId, details: counts });
+      }
+    }
+  } else if (overlapping.length > 0) {
     const total = overlapping.length + 1;
     const names = overlapping.map((m) => m.title).join(', ');
     if (total <= settings.maxParallelMatches) {
       issues.push({ code: 'PARALLEL_OK', level: 'warn', message: `Trực song song ${total} trận (${names})`, refId: overlapping[0].id });
     } else {
+      const counts: ParallelCounts = { count: total, matches: total, newsletters: 0 };
       issues.push({
         code: 'PARALLEL_EXCEEDED',
-        level: 'error',
+        level: resolveParallelLevel(input.parallelLevel, counts),
+        details: counts,
         message: input.compactMessages
           ? `Trùng ${total} trận cùng khung giờ`
           : `Trùng ca trực: ${total} trận cùng lúc, vượt giới hạn ${settings.maxParallelMatches} (${names})`,
@@ -127,9 +186,14 @@ export function checkAssignment(input: CheckAssignmentInput): ConflictResult {
 
   // E. workload
   const alreadyIn = mine.some((a) => a.matchId === match.id);
-  const wl = staffWorkload(staff.id, ws, allMatches, assignments, excludeAssignmentId);
+  const extra: WorkloadExtra | undefined =
+    input.newsletters && input.newsletterTasks
+      ? { newsletters: input.newsletters, newsletterTasks: input.newsletterTasks, shiftMinutes: input.shiftMinutes, newsletterShiftsByStaff: nlMap }
+      : undefined;
+  const wl = extra ? staffWorkload(staff.id, ws, allMatches, assignments, excludeAssignmentId, extra) : staffWorkload(staff.id, ws, allMatches, assignments, excludeAssignmentId);
   const myCount = wl.matches + (alreadyIn ? 0 : 1);
-  const myHours = wl.hours + (alreadyIn ? 0 : matchHours(match));
+  const baseHours: number = (wl as Partial<WorkloadWithNewsletters> & Workload).totalHours ?? wl.hours;
+  const myHours = baseHours + (alreadyIn ? 0 : matchHours(match));
   if (myCount > staff.maxMatchesPerWeek) {
     issues.push({ code: 'OVER_MAX_MATCHES', level: 'warn', message: `Vượt số trận tối đa/tuần (${myCount}/${staff.maxMatchesPerWeek})` });
   }
@@ -140,7 +204,11 @@ export function checkAssignment(input: CheckAssignmentInput): ConflictResult {
   );
   teamIds.add(staff.id);
   const teamHours = [...teamIds].map((id) =>
-    id === staff.id ? myHours : staffWorkload(id, ws, allMatches, assignments, excludeAssignmentId).hours,
+    id === staff.id
+      ? myHours
+      : extra
+        ? staffWorkload(id, ws, allMatches, assignments, excludeAssignmentId, extra).totalHours
+        : staffWorkload(id, ws, allMatches, assignments, excludeAssignmentId).hours,
   );
   const avg = teamHours.reduce((a, b) => a + b, 0) / teamHours.length;
   if (teamHours.length > 1 && avg > 0 && myHours > avg * (1 + settings.highWorkloadPct / 100)) {
@@ -173,25 +241,48 @@ export function checkAssignment(input: CheckAssignmentInput): ConflictResult {
   return { level: maxLevel(kept.map((i) => i.level)), issues: kept };
 }
 
+export interface WorkloadExtra {
+  newsletters: Newsletter[];
+  newsletterTasks: NewsletterTask[];
+  /** default 60 */
+  shiftMinutes?: number;
+  /** precomputed shifts per staff (perf) */
+  newsletterShiftsByStaff?: Map<ID, Shift[]>;
+}
+
 export interface Workload {
+  /** match-only */
   matches: number;
+  /** match-only hours */
   hours: number;
   nightMatches: number;
   highPriority: number;
 }
 
+/** Returned when `extra` is passed to staffWorkload. */
+export interface WorkloadWithNewsletters extends Workload {
+  newsletterShifts: number;
+  newsletterHours: number;
+  /** matches + newsletter shifts */
+  totalShifts: number;
+  totalHours: number;
+}
+
 /** Workload of a staff member in the VN week starting at `weekStartStr` ('yyyy-MM-dd' Monday, or any ISO inside the week). */
+export function staffWorkload(staffId: ID, weekStartStr: string, allMatches: Match[], assignments: Assignment[], excludeAssignmentId: ID | undefined, extra: WorkloadExtra): WorkloadWithNewsletters;
+export function staffWorkload(staffId: ID, weekStartStr: string, allMatches: Match[], assignments: Assignment[], excludeAssignmentId?: ID): Workload;
 export function staffWorkload(
   staffId: ID,
   weekStartStr: string,
   allMatches: Match[],
   assignments: Assignment[],
   excludeAssignmentId?: ID,
-): Workload {
+  extra?: WorkloadExtra,
+): Workload | WorkloadWithNewsletters {
   const { start, end } = weekRange(weekStart(weekStartStr));
   const byId = new Map(allMatches.map((m) => [m.id, m]));
   const seen = new Set<ID>();
-  const res: Workload = { matches: 0, hours: 0, nightMatches: 0, highPriority: 0 };
+  const res: WorkloadWithNewsletters = { matches: 0, hours: 0, nightMatches: 0, highPriority: 0, newsletterShifts: 0, newsletterHours: 0, totalShifts: 0, totalHours: 0 };
   for (const a of assignments) {
     if (a.staffId !== staffId || a.id === excludeAssignmentId || !isActiveAssignment(a) || seen.has(a.matchId)) continue;
     const m = byId.get(a.matchId);
@@ -204,6 +295,17 @@ export function staffWorkload(
     if (isNightMatch(m.startAt)) res.nightMatches++;
     if (m.priority !== 'normal') res.highPriority++;
   }
+  if (extra) {
+    const mineNl = extra.newsletterShiftsByStaff?.get(staffId) ?? newsletterShifts(extra.newsletters, extra.newsletterTasks, { shiftMinutes: extra.shiftMinutes }).filter((x) => x.staffId === staffId);
+    for (const s of mineNl) {
+      if (s.end < start.getTime() || s.end >= end.getTime()) continue;
+      res.newsletterShifts++;
+      res.newsletterHours += (s.end - s.start) / 3_600_000;
+    }
+  }
+  if (!extra) return { matches: res.matches, hours: res.hours, nightMatches: res.nightMatches, highPriority: res.highPriority };
+  res.totalShifts = res.matches + res.newsletterShifts;
+  res.totalHours = res.hours + res.newsletterHours;
   return res;
 }
 
@@ -251,6 +353,12 @@ export interface SuggestInput {
   settings: Pick<AppSettings, 'maxParallelMatches' | 'minRestHours' | 'highWorkloadPct'>;
   /** allow candidates with (non-parallel) warnings when no clean candidate exists. Default true */
   allowWarn?: boolean;
+  /** when both given, parallel check/workload include newsletter shifts and ranking uses totalHours */
+  newsletters?: Newsletter[];
+  newsletterTasks?: NewsletterTask[];
+  shiftMinutes?: number;
+  newsletterShiftsByStaff?: Map<ID, Shift[]>;
+  parallelLevel?: CheckAssignmentInput['parallelLevel'];
 }
 
 export interface Suggestion {
@@ -273,6 +381,14 @@ export function suggestAssignments(input: SuggestInput): Suggestion[] {
   const pool = staff.filter((s) => s.status === 'active' && s.systemRole !== 'viewer');
   const targets = [...input.targets].filter(isActiveMatch).sort((a, b) => a.startAt.localeCompare(b.startAt));
   const byId = new Map(allMatches.map((m) => [m.id, m]));
+  const nlByStaff =
+    input.newsletters && input.newsletterTasks
+      ? (input.newsletterShiftsByStaff ?? newsletterShiftsByStaff(input.newsletters, input.newsletterTasks, { shiftMinutes: input.shiftMinutes }))
+      : undefined;
+  const extra: WorkloadExtra | undefined =
+    input.newsletters && input.newsletterTasks
+      ? { newsletters: input.newsletters, newsletterTasks: input.newsletterTasks, shiftMinutes: input.shiftMinutes, newsletterShiftsByStaff: nlByStaff }
+      : undefined;
   let seq = 0;
 
   for (const match of targets) {
@@ -282,11 +398,15 @@ export function suggestAssignments(input: SuggestInput): Suggestion[] {
       const ws = weekStart(match.startAt);
       const scored = pool
         .map((s) => {
-          const r = checkAssignment({ match, staff: s, allMatches, assignments: working, busySlots, confirmations, settings, allStaff: staff });
+          const r = checkAssignment({
+            match, staff: s, allMatches, assignments: working, busySlots, confirmations, settings, allStaff: staff,
+            newsletters: input.newsletters, newsletterTasks: input.newsletterTasks, shiftMinutes: input.shiftMinutes,
+            newsletterShiftsByStaff: nlByStaff, parallelLevel: input.parallelLevel,
+          });
           const otherWarn = r.issues.some((i) => i.level === 'warn' && i.code !== 'PARALLEL_OK');
           const parallel = r.issues.some((i) => i.code === 'PARALLEL_OK');
           const preferred = s.preferredCompetitionIds?.includes(match.competitionId) ?? false;
-          const wl = staffWorkload(s.id, ws, allMatches, working);
+          const wl = extra ? staffWorkload(s.id, ws, allMatches, working, undefined, extra) : { ...staffWorkload(s.id, ws, allMatches, working), newsletterShifts: 0, newsletterHours: 0, totalShifts: 0, totalHours: 0 };
           return { s, r, otherWarn, parallel, preferred, wl };
         })
         .filter((c) => c.r.level === 'ok' || (c.r.level === 'warn' && (allowWarn || !c.otherWarn)))
@@ -295,15 +415,17 @@ export function suggestAssignments(input: SuggestInput): Suggestion[] {
             Number(a.otherWarn) - Number(b.otherWarn) ||
             Number(b.parallel) - Number(a.parallel) ||
             Number(b.preferred) - Number(a.preferred) ||
-            a.wl.hours - b.wl.hours ||
-            a.wl.matches - b.wl.matches,
+            (extra ? a.wl.totalHours - b.wl.totalHours : a.wl.hours - b.wl.hours) ||
+            (extra ? a.wl.totalShifts - b.wl.totalShifts : a.wl.matches - b.wl.matches),
         );
       const best = scored[0];
       if (!best) break;
       const reasons = [
         best.parallel && 'gom trực song song',
         best.preferred && 'thường phụ trách giải',
-        `${best.wl.matches} trận / ${best.wl.hours.toFixed(1)}h tuần này`,
+        extra
+          ? `${best.wl.matches} trận + ${best.wl.newsletterShifts} bản tin / ${best.wl.totalHours.toFixed(1)}h tuần này`
+          : `${best.wl.matches} trận / ${best.wl.hours.toFixed(1)}h tuần này`,
       ].filter(Boolean);
       out.push({ matchId: match.id, staffId: best.s.id, level: best.r.level, issues: best.r.issues, reason: reasons.join(', ') });
       const now = new Date().toISOString();
@@ -326,8 +448,10 @@ export function suggestAssignments(input: SuggestInput): Suggestion[] {
 
 export interface CheckStaffSlotInput {
   staffId: ID;
-  /** prospective newsletter interval */
+  /** prospective newsletter interval; ignored for the overlap check when `newsletter` is given */
   interval: { start: Date; end: Date };
+  /** newsletter being assigned: its candidate window is newsletterWindow(newsletter, shiftMinutes) */
+  newsletter?: Pick<Newsletter, 'date' | 'time'>;
   busySlots: BusySlot[];
   newsletters: Newsletter[];
   tasks: NewsletterTask[];
@@ -335,11 +459,20 @@ export interface CheckStaffSlotInput {
   excludeId?: ID;
   /** duration of other newsletters in minutes (settings.newsletter.durationMin); default 60 */
   durationMin?: number;
+  /** when `matches` is given, overlap is evaluated on merged match+newsletter shifts (PARALLEL_EXCEEDED) */
+  matches?: Match[];
+  assignments?: Assignment[];
+  /** default 2 */
+  maxParallelMatches?: number;
+  /** newsletter shift length (settings.newsletter.shiftMinutes); default 60 */
+  shiftMinutes?: number;
 }
 
 /** Warning-level checks for assigning a staff member to a newsletter slot. Pure. */
 export function checkStaffSlot(input: CheckStaffSlotInput): ConflictIssue[] {
-  const { staffId, interval, busySlots, newsletters, tasks, excludeId, durationMin = 60 } = input;
+  const { staffId, busySlots, newsletters, tasks, excludeId, durationMin = 60 } = input;
+  const interval = input.interval;
+  const slot = input.newsletter ? newsletterWindow(input.newsletter, input.shiftMinutes) : interval;
   const issues: ConflictIssue[] = [];
   for (const b of busySlots) {
     if (b.staffId === staffId && overlaps(interval.start, interval.end, b.startAt, b.endAt)) {
@@ -350,6 +483,23 @@ export function checkStaffSlot(input: CheckStaffSlotInput): ConflictIssue[] {
         refId: b.id,
       });
     }
+  }
+  if (input.matches) {
+    const maxParallel = input.maxParallelMatches ?? 2;
+    const shifts = [
+      ...matchShifts(input.matches, (input.assignments ?? []).filter((a) => a.staffId === staffId)),
+      ...newsletterShifts(
+        newsletters.filter((n) => n.id !== excludeId),
+        tasks.filter((t) => t.staffId === staffId),
+        { shiftMinutes: input.shiftMinutes },
+      ),
+    ];
+    const c = maxConcurrent(shifts, { start: slot.start, end: slot.end, kind: 'newsletter' });
+    if (c.count > maxParallel) {
+      const hit = pickHit(shifts, slot.start.getTime(), slot.end.getTime());
+      issues.push({ code: 'PARALLEL_EXCEEDED', level: 'warn', message: concurrencyMessage(c), refId: hit?.refId });
+    }
+    return issues;
   }
   const mine = new Set(tasks.filter((t) => t.staffId === staffId).map((t) => t.newsletterId));
   for (const n of newsletters) {

@@ -1,5 +1,6 @@
 import { db } from '@/data';
 import { isSupabaseMode } from '@/data/supabaseClient';
+import { recheckStaffAssignments } from '../board/assignmentActions';
 import { ensureDays, NEWSLETTER_TASK_KINDS } from '@/features/newsletters';
 import type { Newsletter, NewsletterClip, NewsletterTask, NewsletterTaskKind, SystemRole } from '@/types';
 import type { LinkSlotDef } from '../matches/components/LinksPanel';
@@ -48,10 +49,16 @@ export const STAFF_NONE_LABEL = '— Chưa phân công —';
  * (the new person has not done it). Returns true when something changed (or is pending in Supabase mode).
  * Supabase mode never inserts task rows from the client: a missing row triggers ensureDays + one retry.
  */
+/** Newsletter staff changed → refresh saved match-conflict details of old/new staff (recheck skips unchanged rows). */
+function recheckAffected(...ids: (string | null | undefined)[]): void {
+  for (const id of new Set(ids)) if (id) recheckStaffAssignments(id);
+}
+
 export function setTaskStaff(newsletterId: string, kind: NewsletterTaskKind, staffId: string | null, existing?: NewsletterTask): boolean {
   if (existing) {
     if ((existing.staffId ?? null) === staffId) return false;
     db.update('newsletterTasks', existing.id, { staffId, doneAt: null, doneBy: null });
+    recheckAffected(existing.staffId, staffId);
     return true;
   }
   if (isSupabaseMode) {
@@ -59,12 +66,17 @@ export function setTaskStaff(newsletterId: string, kind: NewsletterTaskKind, sta
     if (!date || staffId === null) return false;
     void ensureDays([date], true).then(() => {
       const t = db.list('newsletterTasks').find((x) => x.newsletterId === newsletterId && x.kind === kind);
-      if (t && (t.staffId ?? null) !== staffId) db.update('newsletterTasks', t.id, { staffId, doneAt: null, doneBy: null });
+      if (t && (t.staffId ?? null) !== staffId) {
+        const prev = t.staffId;
+        db.update('newsletterTasks', t.id, { staffId, doneAt: null, doneBy: null });
+        recheckAffected(prev, staffId);
+      }
     });
     return true;
   }
   if (staffId === null) return false;
   db.insert('newsletterTasks', { newsletterId, kind, staffId, doneAt: null, doneBy: null });
+  recheckAffected(null, staffId);
   return true;
 }
 

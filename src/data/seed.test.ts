@@ -23,8 +23,8 @@ describe('seed', () => {
   });
   it('seeds 5 poster types and 2 newsletter types', () => {
     expect(s.posterTypes!.map((t) => t.name)).toEqual(['Fact/News', 'Lịch thi đấu', 'Trước trận', 'Quotes', 'Content']);
-    expect(s.newsletterTypes!.map((t) => t.name)).toEqual(['Bản tin bóng đá quốc tế', 'Bản tin bóng đá Việt Nam']);
-    expect(s.appSettings![0].newsletter).toEqual({ defaultSlots: ['07:00', '17:00'], durationMin: 60 });
+    expect(s.newsletterTypes!.map((t) => t.name)).toEqual(['Bản tin Sáng', 'Bản tin Chiều']);
+    expect(s.appSettings![0].newsletter).toEqual({ defaultSlots: ['07:00', '17:00'], durationMin: 60, shiftMinutes: 60 });
   });
   it('seeds the 4 highlight roles with codes', () => {
     const codes = s.assignmentRoles!.map((r) => r.code).filter(Boolean);

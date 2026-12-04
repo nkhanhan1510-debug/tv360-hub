@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Pencil, Plus, UserCheck, UserX, Users } from 'lucide-react';
-import { db, useCollection } from '@/data';
+import { db, useCollection, useSettings } from '@/data';
 import { useAuth } from '@/auth';
 import { CompetitionBadge, FilterBar, SearchInput, StaffAvatar, normalizeVN } from '@/components/shared';
 import { Badge, Button, EmptyState, PageHeader, Select, Table, TBody, TD, TH, THead, TR, Tooltip, useConfirm, useToast } from '@/components/ui';
-import { staffWorkload } from '@/lib/conflicts';
+import { staffWorkload, type WorkloadWithNewsletters } from '@/lib/conflicts';
 import { weekLabel, weekStart } from '@/lib/time';
 import { STAFF_STATUS_LABEL, SYSTEM_ROLE_LABEL, type Staff, type StaffStatus, type SystemRole } from '@/types';
 import { cn } from '@/lib/cn';
@@ -16,6 +16,9 @@ export default function StaffPage() {
   const staff = useCollection('staff');
   const matches = useCollection('matches');
   const assignments = useCollection('assignments');
+  const newsletters = useCollection('newsletters');
+  const newsletterTasks = useCollection('newsletterTasks');
+  const shiftMinutes = useSettings().newsletter?.shiftMinutes;
   const { can, currentStaff } = useAuth();
   const canEdit = can('manageStaff');
   const toast = useToast();
@@ -28,10 +31,11 @@ export default function StaffPage() {
   const ws = weekStart(new Date());
 
   const workloads = useMemo(() => {
-    const m = new Map<string, ReturnType<typeof staffWorkload>>();
-    for (const s of staff) m.set(s.id, staffWorkload(s.id, ws, matches, assignments));
+    const m = new Map<string, WorkloadWithNewsletters>();
+    const extra = { newsletters, newsletterTasks, shiftMinutes };
+    for (const s of staff) m.set(s.id, staffWorkload(s.id, ws, matches, assignments, undefined, extra));
     return m;
-  }, [staff, matches, assignments, ws]);
+  }, [staff, matches, assignments, newsletters, newsletterTasks, shiftMinutes, ws]);
 
   const visible = useMemo(() => {
     const nq = normalizeVN(q.trim());
@@ -142,13 +146,13 @@ export default function StaffPage() {
                     </div>
                   </TD>
                   <TD>
-                    <Tooltip content={`${w.hours.toFixed(1)} giờ · ${w.nightMatches} trận đêm · ${w.highPriority} trận ưu tiên cao`}>
+                    <Tooltip content={`${w.totalHours.toFixed(1)} giờ (trận ${w.hours.toFixed(1)} + bản tin ${w.newsletterHours.toFixed(1)}) · ${w.nightMatches} trận đêm · ${w.highPriority} trận ưu tiên cao`}>
                       <div className="w-36">
                         <div className="flex justify-between text-xs">
                           <span className={cn('font-medium', over && 'text-danger')}>
                             {w.matches}/{s.maxMatchesPerWeek} trận
                           </span>
-                          <span className="text-fg-muted">{w.hours.toFixed(1)}h</span>
+                          <span className="text-fg-muted">{w.newsletterShifts > 0 && `${w.newsletterShifts} bản tin · `}{w.totalHours.toFixed(1)}h</span>
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-bg-muted">
                           <div

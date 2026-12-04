@@ -11,10 +11,13 @@ import type {
   DateStr,
   ID,
   Match,
+  Newsletter,
+  NewsletterTask,
   SchedulePublication,
   Staff,
 } from '@/types';
-import { checkAssignment, isActiveAssignment, isActiveMatch, levelRank, type ConflictResult } from '@/lib/conflicts';
+import { checkAssignment, isActiveAssignment, isActiveMatch, levelRank, parallelLevelFor, type ConflictResult } from '@/lib/conflicts';
+import type { Shift } from '@/lib/shifts';
 import { addDaysStr, dayRange, fromLocalInput, matchInterval, weekRange } from '@/lib/time';
 
 const DAY_MS = 86_400_000;
@@ -26,7 +29,19 @@ export interface BoardContext {
   confirmations: AvailabilityConfirmation[];
   settings: Pick<AppSettings, 'maxParallelMatches' | 'minRestHours' | 'highWorkloadPct'>;
   staff: Staff[];
+  /** optional: newsletter shifts count toward parallel check & workload totals */
+  newsletters?: Newsletter[];
+  newsletterTasks?: NewsletterTask[];
+  shiftMinutes?: number;
+  /** optional precomputed newsletter shifts per staff (perf) */
+  newsletterShiftsByStaff?: Map<ID, Shift[]>;
 }
+
+/** Workload extra (newsletter data) of a board context, or undefined when not provided. */
+export const workloadExtra = (ctx: Pick<BoardContext, 'newsletters' | 'newsletterTasks' | 'shiftMinutes'>) =>
+  ctx.newsletters && ctx.newsletterTasks
+    ? { newsletters: ctx.newsletters, newsletterTasks: ctx.newsletterTasks, shiftMinutes: ctx.shiftMinutes }
+    : undefined;
 
 /** Run the conflict check of `staff` for `match` against the given context. */
 export function checkFor(ctx: BoardContext, match: Match, staff: Staff, excludeAssignmentId?: ID): ConflictResult {
@@ -40,6 +55,11 @@ export function checkFor(ctx: BoardContext, match: Match, staff: Staff, excludeA
     settings: ctx.settings,
     excludeAssignmentId,
     allStaff: ctx.staff,
+    newsletters: ctx.newsletters,
+    newsletterTasks: ctx.newsletterTasks,
+    shiftMinutes: ctx.shiftMinutes,
+    newsletterShiftsByStaff: ctx.newsletterShiftsByStaff,
+    parallelLevel: parallelLevelFor,
   });
 }
 
