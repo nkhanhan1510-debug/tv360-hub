@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useAuth } from '@/auth';
 import { Checkbox, Select } from '@/components/ui';
 import { db, useCollection, useSettings } from '@/data';
 import { NEWSLETTER_TASK_KINDS, newsletterInterval } from '@/features/newsletters';
 import { checkStaffSlot } from '@/lib/conflicts';
 import { formatVN } from '@/lib/time';
 import type { Newsletter, NewsletterTask } from '@/types';
-import { TASK_LABEL } from '../lib';
+import { setTaskStaff, STAFF_NONE_LABEL, TASK_LABEL } from '../lib';
 
 interface Props {
   newsletter: Newsletter;
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function WorkItems({ newsletter, canEdit, currentStaffId }: Props) {
+  const { isManager } = useAuth();
   const allTasks = useCollection('newsletterTasks');
   const newsletters = useCollection('newsletters');
   const busySlots = useCollection('busySlots');
@@ -37,11 +39,7 @@ export function WorkItems({ newsletter, canEdit, currentStaffId }: Props) {
 
   const setStaff = (task: NewsletterTask, value: string) => {
     const staffId = value || null;
-    db.update('newsletterTasks', task.id, { staffId });
-    if (task.kind === 'edit_h') {
-      const v = mine.find((t) => t.kind === 'edit_v');
-      if (v && (!v.staffId || v.staffId === task.staffId)) db.update('newsletterTasks', v.id, { staffId });
-    }
+    setTaskStaff(newsletter.id, task.kind, staffId, task);
   };
 
   const toggleDone = (task: NewsletterTask, checked: boolean) =>
@@ -67,8 +65,8 @@ export function WorkItems({ newsletter, canEdit, currentStaffId }: Props) {
               <Select
                 aria-label={`Người ${TASK_LABEL[kind]}`}
                 value={task.staffId ?? ''}
-                disabled={!canEdit}
-                placeholder="Chưa phân công"
+                disabled={!isManager}
+                placeholder={STAFF_NONE_LABEL}
                 options={options}
                 onChange={(e) => setStaff(task, e.target.value)}
                 className="w-48"

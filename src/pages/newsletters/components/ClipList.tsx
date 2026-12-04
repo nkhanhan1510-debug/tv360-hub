@@ -78,7 +78,7 @@ export function ClipList({ newsletterId, canEdit, linksByOwner }: Props) {
                 aria-label="Người dựng clip"
                 value={c.assigneeId ?? ''}
                 disabled={!canEdit}
-                placeholder="Chưa phân công"
+                placeholder="— Chưa phân công —"
                 options={options}
                 onChange={(e) => db.update('newsletterClips', c.id, { assigneeId: e.target.value || null })}
                 className="w-44"

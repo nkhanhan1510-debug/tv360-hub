@@ -1,3 +1,6 @@
+import { db } from '@/data';
+import { isSupabaseMode } from '@/data/supabaseClient';
+import { ensureDays, NEWSLETTER_TASK_KINDS } from '@/features/newsletters';
 import type { Newsletter, NewsletterClip, NewsletterTask, NewsletterTaskKind, SystemRole } from '@/types';
 import type { LinkSlotDef } from '../matches/components/LinksPanel';
 
@@ -37,3 +40,35 @@ export function canPublishNewsletter(
 
 export const byTime = (a: Newsletter, b: Newsletter) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time);
 export const byOrder = (a: NewsletterClip, b: NewsletterClip) => a.order - b.order;
+
+export const STAFF_NONE_LABEL = '— Chưa phân công —';
+
+/**
+ * Write staffId (null = unassigned) for one role of a newsletter. A staff change clears doneAt/doneBy
+ * (the new person has not done it). Returns true when something changed (or is pending in Supabase mode).
+ * Supabase mode never inserts task rows from the client: a missing row triggers ensureDays + one retry.
+ */
+export function setTaskStaff(newsletterId: string, kind: NewsletterTaskKind, staffId: string | null, existing?: NewsletterTask): boolean {
+  if (existing) {
+    if ((existing.staffId ?? null) === staffId) return false;
+    db.update('newsletterTasks', existing.id, { staffId, doneAt: null, doneBy: null });
+    return true;
+  }
+  if (isSupabaseMode) {
+    const date = db.list('newsletters').find((n) => n.id === newsletterId)?.date;
+    if (!date || staffId === null) return false;
+    void ensureDays([date], true).then(() => {
+      const t = db.list('newsletterTasks').find((x) => x.newsletterId === newsletterId && x.kind === kind);
+      if (t && (t.staffId ?? null) !== staffId) db.update('newsletterTasks', t.id, { staffId, doneAt: null, doneBy: null });
+    });
+    return true;
+  }
+  if (staffId === null) return false;
+  db.insert('newsletterTasks', { newsletterId, kind, staffId, doneAt: null, doneBy: null });
+  return true;
+}
+
+/** Number of the 4 roles with a person assigned. */
+export function assignedCount(tasks: readonly NewsletterTask[] | undefined): number {
+  return NEWSLETTER_TASK_KINDS.filter((k) => tasks?.some((t) => t.kind === k && t.staffId)).length;
+}

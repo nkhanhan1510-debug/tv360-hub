@@ -10,20 +10,38 @@ const forDay = (date: DateStr) =>
 
 const inFlight = new Set<string>();
 
-/** Supabase mode: server-side atomic create (newsletters + 4 tasks), then resync both collections. */
-function ensureDayRemote(date: DateStr, slots: string[]) {
-  const have = new Set(forDay(date).map((n) => n.slotIndex));
-  if (slots.every((_, i) => have.has(i))) return;
-  const key = `${date}|${slots.join(',')}`;
-  if (inFlight.has(key) || !supabase) return;
-  inFlight.add(key);
-  void Promise.resolve(supabase.rpc('ensure_newsletter_day', { p_date: date, p_slots: slots }))
-    .then(({ error }) => {
-      if (error) console.error('[newsletters] ensure_newsletter_day failed', error.message);
-    })
-    .catch((e: unknown) => console.error('[newsletters] ensure_newsletter_day failed', e))
-    .then(() => Promise.all([reloadCollection('newsletters'), reloadCollection('newsletterTasks')]))
-    .finally(() => inFlight.delete(key));
+const remoteKey = (date: DateStr, slots: string[]) => `${date}|${slots.join(',')}`;
+
+/**
+ * Supabase mode: server-side atomic create (newsletters + 4 tasks) for all dates in parallel,
+ * then resync both collections ONCE. `force` skips the "already have all slots" shortcut
+ * (used when a task row is missing although the newsletter exists).
+ */
+async function ensureDaysRemote(dates: DateStr[], slots: string[], force: boolean): Promise<void> {
+  const client = supabase;
+  if (!client) return;
+  const todo = dates.filter((d) => {
+    if (inFlight.has(remoteKey(d, slots))) return false;
+    if (force) return true;
+    const have = new Set(forDay(d).map((n) => n.slotIndex));
+    return !slots.every((_, i) => have.has(i));
+  });
+  if (!todo.length) return;
+  for (const d of todo) inFlight.add(remoteKey(d, slots));
+  try {
+    await Promise.all(
+      todo.map((d) =>
+        Promise.resolve(client.rpc('ensure_newsletter_day', { p_date: d, p_slots: slots }))
+          .then(({ error }) => {
+            if (error) console.error('[newsletters] ensure_newsletter_day failed', error.message);
+          })
+          .catch((e: unknown) => console.error('[newsletters] ensure_newsletter_day failed', e)),
+      ),
+    );
+    await Promise.all([reloadCollection('newsletters'), reloadCollection('newsletterTasks')]);
+  } finally {
+    for (const d of todo) inFlight.delete(remoteKey(d, slots));
+  }
 }
 
 /**
@@ -35,9 +53,13 @@ function ensureDayRemote(date: DateStr, slots: string[]) {
 export function ensureDay(date: DateStr): Newsletter[] {
   const slots = db.settings().newsletter?.defaultSlots ?? FALLBACK_SLOTS;
   if (isSupabaseMode && supabase) {
-    ensureDayRemote(date, slots);
+    void ensureDaysRemote([date], slots, false);
     return forDay(date);
   }
+  return ensureDayLocal(date, slots);
+}
+
+function ensureDayLocal(date: DateStr, slots: string[]): Newsletter[] {
   const have = new Set(forDay(date).map((n) => n.slotIndex));
   const missing = slots.map((time, slotIndex) => ({ time, slotIndex })).filter((s) => !have.has(s.slotIndex));
   if (missing.length) {
@@ -59,4 +81,15 @@ export function ensureDay(date: DateStr): Newsletter[] {
     }
   }
   return forDay(date);
+}
+
+/**
+ * Ensure several days at once. Supabase: one RPC per missing day (parallel), then a single reload.
+ * Local: loops the local logic. `force` (Supabase only) re-runs the RPC even when newsletters exist.
+ */
+export function ensureDays(dates: DateStr[], force = false): Promise<void> {
+  const slots = db.settings().newsletter?.defaultSlots ?? FALLBACK_SLOTS;
+  if (isSupabaseMode && supabase) return ensureDaysRemote(dates, slots, force);
+  for (const d of dates) ensureDayLocal(d, slots);
+  return Promise.resolve();
 }

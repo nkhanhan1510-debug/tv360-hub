@@ -10,7 +10,7 @@ vi.mock('@/data/store', () => ({
   reloadCollection: reload,
 }));
 
-import { ensureDay } from './ensureDay';
+import { ensureDay, ensureDays } from './ensureDay';
 
 describe('ensureDay (supabase mode)', () => {
   it('calls the RPC once and reloads newsletters + tasks', async () => {
@@ -21,5 +21,14 @@ describe('ensureDay (supabase mode)', () => {
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(2));
     expect(reload).toHaveBeenCalledWith('newsletters');
     expect(reload).toHaveBeenCalledWith('newsletterTasks');
+  });
+
+  it('ensureDays: one RPC per date, a single reload of each collection', async () => {
+    rpc.mockClear();
+    reload.mockClear();
+    const dates = Array.from({ length: 7 }, (_, i) => `2026-04-0${i + 1}`);
+    await ensureDays(dates);
+    expect(rpc).toHaveBeenCalledTimes(7);
+    expect(reload).toHaveBeenCalledTimes(2);
   });
 });

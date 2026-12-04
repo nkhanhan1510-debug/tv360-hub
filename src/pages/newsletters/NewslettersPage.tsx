@@ -15,6 +15,13 @@ import { byTime, canEditNewsletters } from './lib';
 type Tab = 'day' | 'week';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** True only for real calendar dates (rejects 2026-13-45, 2026-02-30). */
+export function isRealDate(s: string): boolean {
+  if (!DATE_RE.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
 export default function NewslettersPage() {
   const { currentStaff, role } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -22,7 +29,7 @@ export default function NewslettersPage() {
   const canEdit = canEditNewsletters(role);
 
   const rawDate = params.get('date') ?? '';
-  const date: DateStr = DATE_RE.test(rawDate) ? rawDate : todayVN();
+  const date: DateStr = isRealDate(rawDate) ? rawDate : todayVN();
   const tab: Tab = params.get('tab') === 'week' ? 'week' : 'day';
 
   const setParam = (patch: Record<string, string>) =>
@@ -46,9 +53,11 @@ export default function NewslettersPage() {
   const allLinks = useCollection('contentLinks');
   const linksByOwner = useMemo(() => groupLinksByOwner(allLinks), [allLinks]);
   const dayList = useMemo(() => newsletters.filter((n) => n.date === date).sort(byTime), [newsletters, date]);
-  const wkStart = weekStart(fromLocalInput(date, '12:00'));
+  const rawWeek = params.get('week') ?? '';
+  const wkStart = weekStart(isRealDate(rawWeek) ? rawWeek : todayVN());
   const unit = tab === 'week' ? 'Tuần' : 'Ngày';
-  const step = (dir: -1 | 1) => setParam({ date: tab === 'week' ? addDaysStr(date, 7 * dir) : dir < 0 ? prevDay(date) : nextDay(date) });
+  const step = (dir: -1 | 1) =>
+    tab === 'week' ? setParam({ week: addDaysStr(wkStart, 7 * dir) }) : setParam({ date: dir < 0 ? prevDay(date) : nextDay(date) });
 
   return (
     <div>
@@ -60,7 +69,7 @@ export default function NewslettersPage() {
             <Button size="sm" variant="outline" aria-label={`${unit} trước`} onClick={() => step(-1)}>
               <ChevronLeft size={14} />
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setParam({ date: '' })}>
+            <Button size="sm" variant="outline" onClick={() => setParam({ date: '', week: '' })}>
               Hôm nay
             </Button>
             <Button size="sm" variant="outline" aria-label={`${unit} sau`} onClick={() => step(1)}>
@@ -74,7 +83,7 @@ export default function NewslettersPage() {
       >
         <Tabs<Tab>
           value={tab}
-          onChange={(v) => setParam({ tab: v === 'week' ? 'week' : '' })}
+          onChange={(v) => setParam(v === 'week' ? { tab: 'week', week: weekStart(date) } : { tab: '' })}
           items={[
             { value: 'day', label: 'Ngày' },
             { value: 'week', label: 'Phân công tuần' },
@@ -83,7 +92,7 @@ export default function NewslettersPage() {
       </PageHeader>
 
       {tab === 'week' ? (
-        <AssignmentGrid weekStartDate={wkStart} onOpenDay={(d) => setParam({ date: d, tab: '' })} />
+        <AssignmentGrid weekStartDate={wkStart} onOpenDay={(d) => setParam({ date: d, tab: '', week: '' })} />
       ) : dayList.length === 0 ? (
         <p className="text-sm text-fg-muted">Chưa có bản tin trong ngày này.</p>
       ) : (
