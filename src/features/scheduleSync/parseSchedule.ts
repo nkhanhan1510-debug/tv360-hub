@@ -1,5 +1,5 @@
 import { fromLocalInput } from '@/lib/time';
-import { parseDateCell, parseTimeCell, splitTeams } from '@/lib/scheduleParsing';
+import { parseDateCell, parseTimeCell, splitTeams, swapDayMonthText } from '@/lib/scheduleParsing';
 import { norm } from '@/pages/matches/lib/pure';
 import { makeSyncKey } from './syncKey';
 import type { GridCell, ParsedScheduleRow, ScheduleParseResult, SheetGrid, SkippedRow } from './types';
@@ -30,8 +30,8 @@ function fieldFor(header: string): Field | null {
   if (n === 'ngay') return 'date';
   if (n === 'thu') return 'weekday';
   if (n.startsWith('vong') || n.startsWith('bang')) return 'stage';
-  if (n.startsWith('thoi gian bat dau') || n === 'gio bat dau') return 'start';
   if (n.startsWith('thoi gian ket thuc') || n === 'gio ket thuc') return 'end';
+  if (n.startsWith('thoi gian bat dau') || n === 'gio bat dau' || n === 'thoi gian' || n === 'gio') return 'start';
   if (n.startsWith('kenh')) return 'channel';
   return null;
 }
@@ -59,11 +59,55 @@ export function inferDateFrom(prev: string, wd: number): string {
   return new Date(base.getTime() + delta * 86_400_000).toISOString().slice(0, 10);
 }
 
-export function parseSchedule(grid: SheetGrid): ParsedScheduleRow[] {
-  return parseScheduleDetailed(grid).rows;
+export const REASON_MONTH_MISMATCH = 'Ngày không khớp tháng của tab';
+export const REASON_WEEKDAY_MISMATCH = 'Ngày không khớp thứ';
+
+/** "Lịch trực thể thao tháng 3" -> 3. null when the title has no month. */
+export function tabMonth(title: string | undefined): number | null {
+  const m = norm(title).match(/thang (\d{1,2})\b/);
+  const n = m ? Number(m[1]) : NaN;
+  return n >= 1 && n <= 12 ? n : null;
 }
 
-export function parseScheduleDetailed(grid: SheetGrid): ScheduleParseResult {
+/** Circular distance between two months (Dec <-> Jan = 1). */
+const monthDistance = (a: number, b: number): number => {
+  const d = Math.abs(a - b);
+  return Math.min(d, 12 - d);
+};
+
+const weekdayOf = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+/**
+ * Pick the date for a raw cell: d/m first, then (when d/m fails the tab-month or weekday check) m/d.
+ * Returns the date, or a skip reason.
+ */
+function resolveDate(rawDate: string, month: number | null, wd: number | null): { date: string } | { reason: string } {
+  const primary = parseDateCell(rawDate);
+  if (!primary) return { reason: `Ngày không hợp lệ: "${rawDate}"` };
+  const check = (d: string): string | null => {
+    if (month !== null && monthDistance(Number(d.slice(5, 7)), month) > 1) return REASON_MONTH_MISMATCH;
+    if (wd !== null && weekdayOf(d) !== wd) return REASON_WEEKDAY_MISMATCH;
+    return null;
+  };
+  const failure = check(primary);
+  if (!failure) return { date: primary };
+  const swappedText = swapDayMonthText(rawDate);
+  const swapped = swappedText ? parseDateCell(swappedText) : null;
+  if (swapped && !check(swapped)) return { date: swapped };
+  return { reason: failure };
+}
+
+export function parseSchedule(grid: SheetGrid, opts: ParseOptions = {}): ParsedScheduleRow[] {
+  return parseScheduleDetailed(grid, opts).rows;
+}
+
+export interface ParseOptions {
+  /** tab title, used to read "tháng N" for the date sanity check */
+  tabTitle?: string;
+}
+
+export function parseScheduleDetailed(grid: SheetGrid, opts: ParseOptions = {}): ScheduleParseResult {
+  const month = tabMonth(opts.tabTitle);
   const empty: ScheduleParseResult = { rows: [], skipped: [] };
   const h = findHeaderRow(grid);
   if (h < 0) return empty;
@@ -98,9 +142,17 @@ export function parseScheduleDetailed(grid: SheetGrid): ScheduleParseResult {
     const raw = cells.map((c) => c.text.trim());
     if (raw.every((t, i) => i === 0 || !t)) continue; // blank row (only STT)
     const skip = (reason: string) => skipped.push({ sheetRow: r + 1, reason, raw });
-    let date = parseDateCell(rawDate);
+    let date: string | null = null;
     let dateInferred = false;
-    if (!rawDate) {
+    if (rawDate) {
+      const resolved = resolveDate(rawDate, month, parseWeekday(get('weekday')));
+      if ('reason' in resolved) {
+        if (title && competition) {
+          skip(resolved.reason);
+          continue;
+        }
+      } else date = resolved.date;
+    } else {
       // vertically merged date cell: infer from previous dated row + weekday
       const wd = parseWeekday(get('weekday'));
       if (lastDate && wd !== null) {

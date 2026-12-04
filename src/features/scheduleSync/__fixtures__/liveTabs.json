@@ -1,0 +1,6160 @@
+{
+ "Lịch trực thể thao tháng 3": [
+  {
+   "values": [
+    {
+     "formattedValue": "STT",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giải đấu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Vòng/Bảng",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trận",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Ngày",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thời gian bắt đầu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thời gian kết thúc",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Đầu mối",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thiết kế + đăng bài truyền thông trận/lịch thi đấu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thiết kế + up bài kết quả sau trận",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thiết kế thumbnail/frame + up Highlight lên 3 nền tảng FB/YTB/TT",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "TUẦN 1 (1-8/3)",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.96862745,
+       "green": 0.7921569,
+       "blue": 0.6745098
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.96862745,
+        "green": 0.7921569,
+        "blue": 0.6745098
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "1",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Bundesliga",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "24",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Borussia Dortmund vs Bayern Munich",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1/3/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Chủ Nhật",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "0:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "2:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "AFC Women's Asian Cup",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "A",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Australia vs Philippines",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1/3/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Chủ Nhật",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "16:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "18:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thanh Sơn/Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thanh Sơn",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "3",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Bundesliga",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "24",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Stuttgart vs Wolfsburg",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1/3/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Chủ Nhật",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "21:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "23:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Bundesliga",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "24",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Eintracht Frankfurt vs Freiburg",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1/3/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Chủ Nhật",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "23:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "149",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu quốc tế 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Na Uy vs Thụy Sĩ",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "31/3/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 3",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "23:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "150",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu quốc tế 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Montenegro vs Slovenia",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "31/3/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 3",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "23:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.6431373,
+       "green": 0.7607843,
+       "blue": 0.95686275
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.6431373,
+        "green": 0.7607843,
+        "blue": 0.95686275
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "151",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Play-off WC26 - Khu vực châu Âu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Chung kết",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Bosnia & Herzegovina vs Italy",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "4/1/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "3:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "152",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Play-off WC26 - Khu vực châu Âu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Chung kết",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thụy Điển vs Ba Lan",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "4/1/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "3:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "153",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Play-off WC26 - Khu vực châu Âu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Chung kết",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Kosovo vs Thổ Nhĩ Kỳ",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "4/1/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "3:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.6431373,
+       "green": 0.7607843,
+       "blue": 0.95686275
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.6431373,
+        "green": 0.7607843,
+        "blue": 0.95686275
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "154",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Play-off WC26 - Khu vực châu Âu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Chung kết",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Cộng hòa Séc vs Đan Mạch",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "4/1/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "3:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.6431373,
+       "green": 0.7607843,
+       "blue": 0.95686275
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.6431373,
+        "green": 0.7607843,
+        "blue": 0.95686275
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "155",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu quốc tế 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Anh vs Nhật Bản",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "4/1/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "3:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "156",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu quốc tế 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Hà Lan vs Ecuador",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "4/1/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "3:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.6431373,
+       "green": 0.7607843,
+       "blue": 0.95686275
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.6431373,
+        "green": 0.7607843,
+        "blue": 0.95686275
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "157",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu quốc tế 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giao hữu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Áo vs Hàn Quốc",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "4/1/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "3:45",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.6431373,
+       "green": 0.7607843,
+       "blue": 0.95686275
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.6431373,
+        "green": 0.7607843,
+        "blue": 0.95686275
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh + Long",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "Lịch trực thể thao tháng 4": [
+  {
+   "values": [
+    {
+     "formattedValue": "STT",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giải đấu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Vòng/Bảng",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trận",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Ngày",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thời gian ",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Phụ Trách",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Nghỉ bù",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "TUẦN 1 (30/3 - 5/4)",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.96862745,
+       "green": 0.7921569,
+       "blue": 0.6745098
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.96862745,
+        "green": 0.7921569,
+        "blue": 0.6745098
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "1",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    },
+    {
+     "formattedValue": "Giải Vô địch U20 Nữ Châu Á 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "A",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "U20 Trung Quốc vs U20 Việt Nam",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1/4/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "16:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "An",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    },
+    {
+     "formattedValue": "Giải Vô địch U20 Nữ Châu Á 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "A",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "U20 Thái Lan vs U20 Bangladesh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1/4/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "20:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.6431373,
+       "green": 0.7607843,
+       "blue": 0.95686275
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.6431373,
+        "green": 0.7607843,
+        "blue": 0.95686275
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "3",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    },
+    {
+     "formattedValue": "Giải Vô địch U20 Nữ Châu Á 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "B",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "U20 Hàn Quốc vs U20 Uzbekistan",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "2/4/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 5",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "16:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    },
+    {
+     "formattedValue": "Giải Vô địch U20 Nữ Châu Á 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "C",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "U20 Australia vs U20 Đài Bắc Trung Hoa",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "2/4/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 5",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "16:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.6431373,
+       "green": 0.7607843,
+       "blue": 0.95686275
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.6431373,
+        "green": 0.7607843,
+        "blue": 0.95686275
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "Lịch trực thể thao tháng 7": [
+  {
+   "values": [
+    {
+     "formattedValue": "STT",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giải đấu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Vòng/Bảng",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trận",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Ngày",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thời gian ",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Phụ Trách",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tín hiệu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Quảng Cáo",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    },
+    {
+     "formattedValue": "FIFA World Cup 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "32 đội",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Nam Phi vs Canada",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "29/6/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "2:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "FIFA World Cup 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Chung kết",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tây Ban Nha - Argentina",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "20/7/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "2:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "NHỰA FB(POSTER,HIGHLIGHT,KMM)",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "green": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    },
+    {
+     "formattedValue": "FIFA World Cup 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "16 đội",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Brazil vs Na Uy",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "6/7/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "3:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "NHỰA FB(KMM)",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "green": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    },
+    {
+     "formattedValue": "FIFA World Cup 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "16 đội",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Mexico vs Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "6/7/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "7:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "NHỰA FB(POSTER)",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "green": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "green": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    },
+    {
+     "formattedValue": "ASEAN Hyundai Cup 2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "A",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Singapore vs Timor-Leste",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "27/7/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "18:00",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "TV360+ 10",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "themeColor": "BACKGROUND"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "BUNDESLIGA": [
+  {
+   "values": [
+    {
+     "formattedValue": "STT",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Giải đấu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Vòng/Bảng",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trận",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Ngày",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thời gian ",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Phụ Trách",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tín hiệu",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Quảng Cáo",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "VÒNG 2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 0.99215686,
+       "green": 0.2509804,
+       "blue": 0.2509804
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 0.99215686,
+        "green": 0.2509804,
+        "blue": 0.2509804
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Bundesliga 2026/27",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Stuttgart vs Cologne",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "5/9/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 7",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "1:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "TV360+ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Bundesliga 2026/27",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Hoffenheim vs Borussia Dortmund",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "5/9/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 7",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "20:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "TV360+ 4",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Bundesliga 2026/27",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Bayer Leverkusen vs Union Berlin",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "5/9/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 7",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "20:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Tú",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "TV360+ 6",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "values": [
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Bundesliga 2026/27",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "2",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Monchengladbach vs Elversberg",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "5/9/2026",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Thứ 7",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "20:30",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "Trung Anh",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "TV360+ 8",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    },
+    {
+     "formattedValue": "",
+     "effectiveFormat": {
+      "backgroundColor": {
+       "red": 1,
+       "green": 1,
+       "blue": 1
+      },
+      "backgroundColorStyle": {
+       "rgbColor": {
+        "red": 1,
+        "green": 1,
+        "blue": 1
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

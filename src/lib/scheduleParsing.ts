@@ -44,6 +44,14 @@ export function parseDateCell(s: string, season?: Pick<Season, 'startDate' | 'na
   return `${y}-${pad(m)}-${pad(d)}`;
 }
 
+/** Swap day and month of a "d/M/yyyy"-style text ("4/1/2026" -> "1/4/2026"). null if not swappable (day > 12, other format). */
+export function swapDayMonthText(s: string): string | null {
+  const t = (s ?? '').trim().replace(/^(t[2-7]|cn|th[uứ]\s*\S+)[,\s]+/i, '');
+  const mm = t.match(/^(\d{1,2})([/.\-])(\d{1,2})(?:([/.\-])(\d{2,4}))?$/);
+  if (!mm || +mm[1] > 12 || mm[1] === mm[3]) return null;
+  return `${mm[3]}${mm[2]}${mm[1]}${mm[5] ? `${mm[4]}${mm[5]}` : ''}`;
+}
+
 /** Parse time text → 'HH:mm' or null. Supports 1:45, 01:45:00, 1h45, 20h, 1.45, Excel fraction (0.0729). */
 export function parseTimeCell(s: string): string | null {
   const t = (s ?? '').trim().toLowerCase();

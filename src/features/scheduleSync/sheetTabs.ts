@@ -1,6 +1,8 @@
 import { gridFromApiResponse, type SheetsApiResponse } from './sheetsApi';
 import { csvToGrid } from './gviz';
 import { parseScheduleDetailed } from './parseSchedule';
+import { norm } from '@/pages/matches/lib/pure';
+import { SYNC_TAB_PATTERN } from './syncConfig';
 import type { ParsedScheduleRow, SheetGrid, SkippedRow } from './types';
 
 const FIELDS_ALL =
@@ -34,6 +36,14 @@ export async function fetchSheetsApiAllGrids(sheetId: string, apiKey: string, fe
   return gridsFromApiResponse((await res.json()) as TabsResponse);
 }
 
+export const REASON_TAB_PATTERN = 'không khớp mẫu tab';
+export const REASON_NO_HEADER = 'không tìm thấy dòng tiêu đề';
+
+export interface SkippedTab {
+  title: string;
+  reason: string;
+}
+
 export interface TabsParseResult {
   rows: ParsedScheduleRow[];
   skipped: (SkippedRow & { sheet: string })[];
@@ -41,15 +51,34 @@ export interface TabsParseResult {
   ignoredTabs: string[];
   /** tabs with a detectable header (parsed OK) */
   parsedTabs: string[];
+  /** every tab title found in the spreadsheet */
+  foundTabs: string[];
+  /** tabs matching the pattern (attempted) */
+  selectedTabs: string[];
+  /** tabs not synced, with reason */
+  skippedTabs: SkippedTab[];
 }
 
-/** Parse every tab; tabs without a detectable header yield nothing. Adds `sheet` (tab title) to meta. */
-export function parseTabs(tabs: SheetTabGrid[]): TabsParseResult {
-  const out: TabsParseResult = { rows: [], skipped: [], ignoredTabs: [], parsedTabs: [] };
+export interface ParseTabsOptions {
+  /** matched against the accent-stripped, lowercased tab title; default SYNC_TAB_PATTERN */
+  tabPattern?: RegExp;
+}
+
+/** Parse tabs matching the pattern; others are skipped. Adds `sheet` (tab title) to meta. */
+export function parseTabs(tabs: SheetTabGrid[], opts: ParseTabsOptions = {}): TabsParseResult {
+  const pattern = opts.tabPattern ?? SYNC_TAB_PATTERN;
+  const out: TabsParseResult = { rows: [], skipped: [], ignoredTabs: [], parsedTabs: [], foundTabs: [], selectedTabs: [], skippedTabs: [] };
   for (const t of tabs) {
-    const res = parseScheduleDetailed(t.grid);
+    out.foundTabs.push(t.title);
+    if (!pattern.test(norm(t.title))) {
+      out.skippedTabs.push({ title: t.title, reason: REASON_TAB_PATTERN });
+      continue;
+    }
+    out.selectedTabs.push(t.title);
+    const res = parseScheduleDetailed(t.grid, { tabTitle: t.title });
     if (!res.rows.length && !res.skipped.length) {
       out.ignoredTabs.push(t.title);
+      out.skippedTabs.push({ title: t.title, reason: REASON_NO_HEADER });
       continue;
     }
     out.parsedTabs.push(t.title);

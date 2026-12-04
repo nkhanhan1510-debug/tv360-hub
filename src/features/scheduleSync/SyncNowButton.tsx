@@ -26,13 +26,22 @@ export function SyncNowButton() {
       )}
       {s.error && <span role="alert" className="text-danger">Lỗi: {s.error}</span>}
       {s.inferredCount > 0 && <span>{s.inferredCount} trận suy ngày</span>}
-      {s.skipped.length > 0 && (
+      {(s.skipped.length > 0 || (s.tabs?.skipped.length ?? 0) > 0) && (
         <button type="button" className="text-warning underline" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          {s.skipped.length} dòng không đọc được
+          {s.skipped.length} dòng không đọc được{s.tabs && s.tabs.skipped.length > 0 ? ` · ${s.tabs.skipped.length} tab bỏ qua` : ''}
         </button>
       )}
-      {open && s.skipped.length > 0 && (
+      {open && (
         <div role="dialog" aria-label="Dòng không đọc được" className="absolute right-0 top-full z-30 mt-1 max-h-64 w-80 overflow-y-auto rounded-md border border-border bg-surface p-2 text-fg shadow-lg">
+          {s.tabs && s.tabs.skipped.length > 0 && (
+            <ul aria-label="Tab bỏ qua" className="mb-2 space-y-0.5 border-b border-border pb-2">
+              {s.tabs.skipped.map((t) => (
+                <li key={t.title}>
+                  <b>{t.title}</b>: {t.reason}
+                </li>
+              ))}
+            </ul>
+          )}
           <ul className="space-y-1">
             {s.skipped.map((k) => (
               <li key={`${k.sheet}:${k.sheetRow}`}>

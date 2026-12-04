@@ -54,7 +54,8 @@ async function runLocked(opts: RunOptions, nowMs: number): Promise<SyncResult | 
     const tabs = apiKey
       ? await fetchSheetsApiAllGrids(sheetId, apiKey, opts.fetchImpl)
       : [{ title: 'gviz', grid: await fetchGvizGrid(sheetId, opts.fetchImpl) }];
-    const parsed = parseTabs(tabs);
+    // gviz fallback reads a single unnamed sheet -> no tab filtering
+    const parsed = parseTabs(tabs, apiKey ? {} : { tabPattern: /./ });
     if (!parsed.rows.length && !parsed.skipped.length) throw new Error('Không tìm thấy dòng tiêu đề (Giải đấu / Trận) trong Sheet');
 
     const at = new Date(nowMs).toISOString();
@@ -69,6 +70,7 @@ async function runLocked(opts: RunOptions, nowMs: number): Promise<SyncResult | 
       error: null,
       skipped: [...parsed.skipped.map((s) => ({ sheet: s.sheet, sheetRow: s.sheetRow, reason: s.reason, raw: s.raw })), ...dupes],
       inferredCount: parsed.rows.filter((r) => r.dateInferred).length,
+      tabs: { found: parsed.foundTabs, selected: parsed.selectedTabs, skipped: parsed.skippedTabs },
     });
     return result;
   } catch (e) {

@@ -111,9 +111,9 @@ describe('missing only for parsed tabs', () => {
     expect(p.missing.map((id) => db.get('matches', id)!.title)).toEqual(['Alpha vs Beta']);
   });
   it('parseTabs exposes parsed tab titles', () => {
-    const r = parseTabs([{ title: 'Broken', grid: [[{ text: 'x', yellow: false }]] }]);
+    const r = parseTabs([{ title: 'Lịch trực thể thao tháng 1', grid: [[{ text: 'x', yellow: false }]] }]);
     expect(r.parsedTabs).toEqual([]);
-    expect(r.ignoredTabs).toEqual(['Broken']);
+    expect(r.ignoredTabs).toEqual(['Lịch trực thể thao tháng 1']);
   });
 });
 
