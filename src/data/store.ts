@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { COLLECTIONS, type AppSettings, type CollectionName, type EntityMap, type ID, type NewEntity, type Patch } from '@/types';
-import type { DataAdapter } from './adapter';
+import type { DataAdapter, RemoteChange } from './adapter';
+import { sameJson } from '@/lib/sameJson';
 import { createLocalAdapter } from './localAdapter';
 import { createSupabaseAdapter } from './supabaseAdapter';
 import { isSupabaseMode, supabase } from './supabaseClient';
@@ -14,11 +15,13 @@ interface DbState {
   error: string | null;
   /** staff id of current user; used as activity log actor */
   actorId: ID | null;
+  /** older activity logs may still exist on the backend */
+  activityLogsHasMore: boolean;
 }
 
 const emptyData = (): Data => Object.fromEntries(COLLECTIONS.map((c) => [c, []])) as unknown as Data;
 
-export const useDbStore = create<DbState>(() => ({ data: emptyData(), ready: false, error: null, actorId: null }));
+export const useDbStore = create<DbState>(() => ({ data: emptyData(), ready: false, error: null, actorId: null, activityLogsHasMore: false }));
 
 export const adapter: DataAdapter = isSupabaseMode && supabase ? createSupabaseAdapter(supabase) : createLocalAdapter();
 
@@ -47,13 +50,15 @@ export const onPersistError = (fn: ErrListener) => {
   return () => errListeners.delete(fn);
 };
 
-function persist(c: CollectionName, p: Promise<void>) {
+/** Fire-and-forget persistence; failures are reported + the collection reloaded. Returns `p` (already handled) so callers may await it. */
+function persist(c: CollectionName, p: Promise<void>): Promise<void> {
   p.catch((e: unknown) => {
     const msg = e instanceof Error ? e.message : String(e);
     console.error('[db] persist failed', c, e);
     errListeners.forEach((fn) => fn('Lưu dữ liệu thất bại: ' + msg));
     void reloadCollection(c); // resync with backend
   });
+  return p;
 }
 
 // ---------- internals ----------
@@ -69,8 +74,11 @@ const setRows = <C extends CollectionName>(c: C, rows: EntityMap[C][]) =>
   useDbStore.setState((s) => ({ data: { ...s.data, [c]: rows } }));
 
 export interface MutateOptions {
-  /** write an ActivityLog entry (default true; always false for activityLogs/notifications) */
-  log?: boolean;
+  /**
+   * true (default): one ActivityLog per row (never for activityLogs/notifications).
+   * false: no logs. {action, summary}: no per-row logs, ONE summary log row instead.
+   */
+  log?: boolean | { action: string; summary: string };
   /** action label stored in the log (default create/update/delete) */
   action?: string;
   /** free-text note stored in the log (e.g. override reason) */
@@ -86,7 +94,69 @@ function writeLogs(entries: { entity: CollectionName; entityId: ID; action: stri
   persist('activityLogs', adapter.insert('activityLogs', rows));
 }
 
-const shouldLog = (c: CollectionName, o?: MutateOptions) => !NOT_LOGGED.includes(c) && o?.log !== false;
+const shouldLog = (c: CollectionName, o?: MutateOptions) => !NOT_LOGGED.includes(c) && (o?.log === undefined || o.log === true);
+
+/** opts.log = {action, summary} -> a single summary log row. */
+function summaryLog(c: CollectionName, o?: MutateOptions) {
+  if (!o?.log || o.log === true || NOT_LOGGED.includes(c)) return;
+  db.logActivity({ action: o.log.action, entity: c, summary: o.log.summary });
+}
+
+type PatchItem<C extends CollectionName> = { id: ID; patch: Patch<C> };
+interface UpdateMany {
+  <C extends CollectionName>(c: C, patches: PatchItem<C>[], opts?: MutateOptions): EntityMap[C][];
+  <C extends CollectionName>(c: C, ids: ID[], patch: Patch<C> | ((row: EntityMap[C]) => Patch<C>), opts?: MutateOptions): EntityMap[C][];
+}
+
+type LogEntry = Parameters<typeof writeLogs>[0];
+
+function updateManyImpl(c: CollectionName, a: unknown, b?: unknown, d?: unknown): unknown[] {
+  const list = a as (ID | PatchItem<CollectionName>)[];
+  const byIdForm = list.length > 0 && typeof list[0] === 'string';
+  const opts = (byIdForm ? d : b) as MutateOptions | undefined;
+  const rows = useDbStore.getState().data[c] as unknown as (Record<string, unknown> & { id: ID })[];
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const now = new Date().toISOString();
+  const after = new Map<ID, Record<string, unknown> & { id: ID }>();
+  const patches: { id: ID; patch: Record<string, unknown> }[] = [];
+  const logs: LogEntry = [];
+  for (const it of list) {
+    const id = typeof it === 'string' ? it : it.id;
+    const before = byId.get(id);
+    if (!before) continue;
+    const patch = (typeof it === 'string' ? (typeof b === 'function' ? (b as (r: unknown) => unknown)(before) : b) : it.patch) as Record<string, unknown>;
+    const next = { ...before, ...patch, updatedAt: now };
+    after.set(id, next);
+    patches.push({ id, patch: { ...patch, updatedAt: now } });
+    logs.push({ entity: c, entityId: id, action: opts?.action ?? 'update', before, after: next, note: opts?.note });
+  }
+  if (!after.size) return [];
+  setRows(c, rows.map((r) => after.get(r.id) ?? r) as never);
+  const out = [...after.values()];
+  persist(c, adapter.updateMany(c, patches as never));
+  if (shouldLog(c, opts)) writeLogs(logs);
+  summaryLog(c, opts);
+  return out;
+}
+
+/** Drop empty-string *At fields (e.g. createdAt: '') so they never overwrite a real timestamp on merge. */
+function dropEmptyAt<T extends object>(r: T): T {
+  return Object.fromEntries(Object.entries(r).filter(([k, v]) => !(k.endsWith('At') && v === ''))) as T;
+}
+
+type InsertResult<C extends CollectionName> = { rows: EntityMap[C][]; persisted: Promise<void> };
+
+function insertManyImpl<C extends CollectionName>(c: C, rows: NewEntity<C>[], opts?: MutateOptions): InsertResult<C> {
+  if (!rows.length) return { rows: [], persisted: Promise.resolve() };
+  const now = new Date().toISOString();
+  const created = rows.map((r) => ({ ...r, createdAt: (r as { createdAt?: string }).createdAt || now, updatedAt: (r as { updatedAt?: string }).updatedAt || now, id: r.id ?? uuid() })) as unknown as EntityMap[C][];
+  setRows(c, [...(useDbStore.getState().data[c] as EntityMap[C][]), ...created]);
+  const persisted = persist(c, adapter.insert(c, created));
+  if (shouldLog(c, opts))
+    writeLogs(created.map((r) => ({ entity: c, entityId: (r as { id: ID }).id, action: opts?.action ?? 'create', after: r, note: opts?.note })));
+  summaryLog(c, opts);
+  return { rows: created, persisted };
+}
 
 // ---------- public API ----------
 export const db = {
@@ -106,14 +176,17 @@ export const db = {
   },
 
   insertMany<C extends CollectionName>(c: C, rows: NewEntity<C>[], opts?: MutateOptions): EntityMap[C][] {
-    if (!rows.length) return [];
-    const now = new Date().toISOString();
-    const created = rows.map((r) => ({ createdAt: now, updatedAt: now, ...r, id: r.id ?? uuid() })) as unknown as EntityMap[C][];
-    setRows(c, [...(useDbStore.getState().data[c] as EntityMap[C][]), ...created]);
-    persist(c, adapter.insert(c, created));
-    if (shouldLog(c, opts))
-      writeLogs(created.map((r) => ({ entity: c, entityId: (r as { id: ID }).id, action: opts?.action ?? 'create', after: r, note: opts?.note })));
-    return created;
+    return insertManyImpl(c, rows, opts).rows;
+  },
+
+  /**
+   * Like insertMany (optimistic local write) but resolves with the created rows only after the adapter write
+   * (all chunks, after retry) succeeded; rejects on failure. Use when later writes depend on these rows (FKs).
+   */
+  async insertManyAsync<C extends CollectionName>(c: C, rows: NewEntity<C>[], opts?: MutateOptions): Promise<EntityMap[C][]> {
+    const r = insertManyImpl(c, rows, opts);
+    await r.persisted;
+    return r.rows;
   },
 
   /** Shallow-merge patch; updatedAt auto-set. Returns updated row (undefined if not found). */
@@ -129,12 +202,37 @@ export const db = {
     return after;
   },
 
-  /** Update many rows with the same patch (or a function computing it). */
-  updateMany<C extends CollectionName>(c: C, ids: ID[], patch: Patch<C> | ((row: EntityMap[C]) => Patch<C>), opts?: MutateOptions) {
-    return ids.map((id) => {
-      const row = db.get(c, id);
-      return row ? db.update(c, id, typeof patch === 'function' ? patch(row) : patch, opts) : undefined;
-    });
+  /**
+   * Bulk update: (c, ids, patch | fn, opts) or (c, [{id, patch}], opts). ONE setState; Supabase: grouped partial
+   * `.update(patch)` calls (never upsert). Missing ids are skipped. Returns updated rows.
+   */
+  updateMany: updateManyImpl as UpdateMany,
+
+  /** Insert-or-merge by id (rows must carry id). Persists via upsert: for creates/sync merges, not plain edits (use update/updateMany). One setState, one request per 500 rows (Supabase). */
+  upsertMany<C extends CollectionName>(c: C, rows: (Partial<NewEntity<C>> & { id: ID })[], opts?: MutateOptions): EntityMap[C][] {
+    if (!rows.length) return [];
+    const now = new Date().toISOString();
+    const cur = useDbStore.getState().data[c] as (EntityMap[C] & { id: ID })[];
+    const byId = new Map(cur.map((r) => [r.id, r]));
+    const merged = new Map<ID, EntityMap[C] & { id: ID }>();
+    const logs: LogEntry = [];
+    for (const r of rows) {
+      const before = byId.get(r.id);
+      const after = (before ? { ...before, ...dropEmptyAt(r), updatedAt: now } : { ...r, createdAt: (r as { createdAt?: string }).createdAt || now, updatedAt: (r as { updatedAt?: string }).updatedAt || now }) as EntityMap[C] & { id: ID };
+      merged.set(r.id, after);
+      logs.push({ entity: c, entityId: r.id, action: opts?.action ?? (before ? 'update' : 'create'), before, after, note: opts?.note });
+    }
+    setRows(c, [...cur.map((r) => merged.get(r.id) ?? r), ...[...merged.values()].filter((r) => !byId.has(r.id))]);
+    const out = [...merged.values()];
+    persist(c, adapter.upsert(c, out));
+    if (shouldLog(c, opts)) writeLogs(logs);
+    summaryLog(c, opts);
+    return out;
+  },
+
+  /** Write ONE summary activity log row (summary -> note, details -> after). */
+  logActivity(e: { action: string; entity: CollectionName | string; entityId?: ID; summary: string; details?: unknown }) {
+    writeLogs([{ entity: e.entity as CollectionName, entityId: e.entityId ?? e.entity, action: e.action, after: e.details, note: e.summary }]);
   },
 
   remove<C extends CollectionName>(c: C, id: ID, opts?: MutateOptions): void {
@@ -149,6 +247,7 @@ export const db = {
     setRows(c, rows.filter((r) => !set.has(r.id)));
     persist(c, adapter.remove(c, ids));
     if (shouldLog(c, opts)) writeLogs(removed.map((r) => ({ entity: c, entityId: r.id, action: opts?.action ?? 'delete', before: r, note: opts?.note })));
+    summaryLog(c, opts);
   },
 
   /** Write a custom activity log entry (e.g. 'publish', 'import', 'override'). */
@@ -182,19 +281,61 @@ function mergeSettings(rows: AppSettings[]): AppSettings {
 export const setActor = (id: ID | null) => useDbStore.setState({ actorId: id });
 
 // ---------- loading & sync ----------
+/** Activity logs are never loaded in full: newest page only, older via loadMoreActivityLogs(). */
+export const ACTIVITY_PAGE = 200;
+type ActivityLogRow = EntityMap['activityLogs'];
+
+const listFor = <C extends CollectionName>(c: C): Promise<EntityMap[C][]> =>
+  c === 'activityLogs' ? (adapter.listActivityLogs({ limit: ACTIVITY_PAGE }) as Promise<EntityMap[C][]>) : adapter.list(c);
+
 export async function reloadCollection(c: CollectionName) {
   try {
-    setRows(c, await adapter.list(c));
+    const rows = await listFor(c);
+    if (c === 'activityLogs') {
+      // keep already-paged older logs; replace the newest window
+      const newest = rows as ActivityLogRow[];
+      const oldest = newest.length ? newest[newest.length - 1].createdAt : '';
+      const older = useDbStore.getState().data.activityLogs.filter((l) => l.createdAt < oldest);
+      useDbStore.setState({ activityLogsHasMore: newest.length >= ACTIVITY_PAGE || older.length > 0 });
+      setRows('activityLogs', [...older, ...newest]);
+    } else setRows(c, rows as never);
   } catch (e) {
     console.error('[db] reload failed', c, e);
   }
 }
 
+let loadingMoreLogs = false;
+/** Keyset-paginate older activity logs (created_at desc, id desc; page 200). Returns number added. */
+export async function loadMoreActivityLogs(): Promise<number> {
+  if (loadingMoreLogs || !useDbStore.getState().activityLogsHasMore) return 0;
+  loadingMoreLogs = true;
+  try {
+    const cur = useDbStore.getState().data.activityLogs;
+    const oldest = cur.reduce<ActivityLogRow | null>(
+      (m, l) => (!m || l.createdAt < m.createdAt || (l.createdAt === m.createdAt && l.id < m.id) ? l : m),
+      null,
+    );
+    const page = await adapter.listActivityLogs({ limit: ACTIVITY_PAGE, before: oldest ? { createdAt: oldest.createdAt, id: oldest.id } : undefined });
+    const have = new Set(useDbStore.getState().data.activityLogs.map((l) => l.id));
+    const fresh = page.filter((l) => !have.has(l.id));
+    useDbStore.setState((s) => ({ data: { ...s.data, activityLogs: [...s.data.activityLogs, ...fresh] }, activityLogsHasMore: page.length >= ACTIVITY_PAGE }));
+    return fresh.length;
+  } catch (e) {
+    console.error('[db] load more logs failed', e);
+    return 0;
+  } finally {
+    loadingMoreLogs = false;
+  }
+}
+
+/** All activity logs with the given note (e.g. `batch:<id>`), regardless of the 200-row in-memory window. */
+export const fetchActivityLogsByNote = (note: string): Promise<ActivityLogRow[]> => adapter.listActivityLogsByNote(note);
+
 export async function loadAll() {
   try {
-    const lists = await Promise.all(COLLECTIONS.map((c) => adapter.list(c)));
+    const lists = await Promise.all(COLLECTIONS.map((c) => listFor(c)));
     const data = Object.fromEntries(COLLECTIONS.map((c, i) => [c, lists[i]])) as unknown as Data;
-    useDbStore.setState({ data, error: null });
+    useDbStore.setState({ data, error: null, activityLogsHasMore: data.activityLogs.length >= ACTIVITY_PAGE });
   } catch (e) {
     useDbStore.setState({ error: e instanceof Error ? e.message : String(e) });
   }
@@ -202,14 +343,34 @@ export async function loadAll() {
 
 const timers = new Map<CollectionName, ReturnType<typeof setTimeout>>();
 let unsub: (() => void) | null = null;
+/** Trailing debounce for full reloads triggered by remote changes without a usable payload. */
+export const RELOAD_DEBOUNCE_MS = 1500;
+
+function scheduleReload(c: CollectionName) {
+  clearTimeout(timers.get(c));
+  timers.set(c, setTimeout(() => void reloadCollection(c), adapter.kind === 'supabase' ? RELOAD_DEBOUNCE_MS : 150));
+}
+
+/** Apply one realtime change straight to the store (idempotent: our own optimistic write echoing back is a no-op). */
+export function applyRemoteChange(ch: RemoteChange) {
+  const c = ch.collection;
+  if (!ch.type) return scheduleReload(c);
+  const rows = useDbStore.getState().data[c] as { id: ID; updatedAt?: string }[];
+  if (ch.type === 'DELETE') {
+    if (rows.some((r) => r.id === ch.id)) setRows(c, rows.filter((r) => r.id !== ch.id) as never);
+    return;
+  }
+  const incoming = ch.row as { id: ID; updatedAt?: string };
+  const existing = rows.find((r) => r.id === incoming.id);
+  if (!existing) return setRows(c, [...rows, incoming] as never);
+  if (sameJson(existing, incoming)) return;
+  setRows(c, rows.map((r) => (r.id === incoming.id ? incoming : r)) as never);
+}
 
 /** Start realtime / cross-tab sync (idempotent). */
 export function startSync() {
   if (unsub) return;
-  unsub = adapter.subscribe((c) => {
-    clearTimeout(timers.get(c));
-    timers.set(c, setTimeout(() => void reloadCollection(c), 150));
-  });
+  unsub = adapter.subscribe(applyRemoteChange);
 }
 
 /** Stop realtime / cross-tab sync. */

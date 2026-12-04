@@ -14,14 +14,14 @@ describe('HotMatchList', () => {
     render(
       <MemoryRouter>
         <HotMatchList
-          items={[{ match, status: 'upcoming', missing: ['poster'], linkCount: 3 }]}
+          items={[{ match, status: 'upcoming', missing: ['main'], linkCount: 3 }]}
           competitions={new Map([['c1', comp]])}
         />
       </MemoryRouter>,
     );
     expect(screen.getByText('A vs B')).toBeTruthy();
     expect(screen.getByText('Chưa diễn ra')).toBeTruthy();
-    expect(screen.getByText('Thiếu Poster')).toBeTruthy();
+    expect(screen.getByText('Thiếu Phụ trách chính')).toBeTruthy();
     expect(screen.getByText('Link 3/8')).toBeTruthy();
     expect(screen.getByRole('link').getAttribute('href')).toBe('/matches?id=m1');
   });

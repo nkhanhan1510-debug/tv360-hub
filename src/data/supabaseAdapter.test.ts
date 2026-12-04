@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { normalizeRow, prepareRow, tableOf, toCamel, toSnake } from './supabaseAdapter';
+import { describe, expect, it, vi } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createSupabaseAdapter, normalizeRow, prepareRow, tableOf, toCamel, toSnake } from './supabaseAdapter';
 
 describe('supabaseAdapter row mapping', () => {
   it('normalises timestamptz strings to ISO Z', () => {
@@ -27,5 +28,45 @@ describe('supabaseAdapter row mapping', () => {
     expect(toSnake('scheduleSync')).toBe('schedule_sync');
     expect(toCamel('owner_type')).toBe('ownerType');
     expect(normalizeRow({ publishedAt: '2026-03-01 00:30:00+07', sheetMissingAt: null }).publishedAt).toBe('2026-02-28T17:30:00.000Z');
+  });
+});
+
+describe('supabaseAdapter updateMany', () => {
+  const fake = () => {
+    const calls: string[] = [];
+    const builder = (op: string, patch?: unknown) => {
+      const done = Promise.resolve({ error: null, status: 200 });
+      return {
+        eq: (_c: string, id: string) => (calls.push(`${op}.eq:${id}:${JSON.stringify(patch)}`), done),
+        in: (_c: string, ids: string[]) => (calls.push(`${op}.in:${ids.length}:${JSON.stringify(patch)}`), done),
+      };
+    };
+    const sb = {
+      from: () => ({
+        update: (p: unknown) => builder('update', p),
+        upsert: vi.fn(() => (calls.push('upsert'), Promise.resolve({ error: null }))),
+      }),
+    } as unknown as SupabaseClient;
+    return { calls, adapter: createSupabaseAdapter(sb) };
+  };
+  it('identical patches -> one update().in()', async () => {
+    const { calls, adapter } = fake();
+    await adapter.updateMany('matches', [{ id: 'a', patch: { note: 'x' } }, { id: 'b', patch: { note: 'x' } }] as never);
+    expect(calls).toEqual(['update.in:2:{"note":"x"}']);
+  });
+  it('distinct patches -> per-row update().eq(); never upsert', async () => {
+    const { calls, adapter } = fake();
+    await adapter.updateMany('matches', [{ id: 'a', patch: { note: '1' } }, { id: 'b', patch: { note: '2' } }, { id: 'c', patch: { note: '3' } }] as never);
+    expect(calls).toHaveLength(3);
+    expect(calls.every((c) => c.startsWith('update.eq:'))).toBe(true);
+    expect(calls.includes('upsert')).toBe(false);
+  });
+  it('chunks ids at 200', async () => {
+    const { calls, adapter } = fake();
+    await adapter.updateMany('matches', Array.from({ length: 450 }, (_, i) => ({ id: 'i' + i, patch: { note: 'x' } })) as never);
+    expect(calls.map((c) => c.split(':')[1])).toEqual(['200', '200', '50']);
+  });
+  it("prepareRow converts '' timestamps to null", () => {
+    expect(prepareRow({ createdAt: '', updatedAt: '', name: '' })).toEqual({ createdAt: null, updatedAt: null, name: '' });
   });
 });

@@ -3,7 +3,7 @@ import { Flame, Moon, Radio } from 'lucide-react';
 import { Badge, EmptyState, Tooltip } from '@/components/ui';
 import { CompetitionAvatar, CompetitionBadge, StaffAvatar, StatusBadge } from '@/components/shared';
 import { HIGHLIGHT_STATUS_LABEL } from '@/features/highlights';
-import { HIGHLIGHT_ROLE_DEFS } from '@/types';
+import { MATCH_ROLE_DEFS } from '@/features/highlights';
 import { LINK_SLOT_TOTAL } from './lib/hotMatches';
 import type { HotItem } from './lib/hotMatches';
 import { cn } from '@/lib/cn';
@@ -72,7 +72,7 @@ export function MatchRow({
 }
 
 // ---------- HOT matches ----------
-const ROLE_NAME: Record<string, string> = Object.fromEntries(HIGHLIGHT_ROLE_DEFS.map((d) => [d.code, d.name]));
+const ROLE_NAME: Record<string, string> = Object.fromEntries(MATCH_ROLE_DEFS.map((d) => [d.code, d.name]));
 
 export function HotMatchList({ items, competitions }: { items: HotItem[]; competitions: Map<ID, Competition> }) {
   if (!items.length) return <EmptyState icon={<Flame size={28} strokeWidth={1.5} />} title="Không có trận HOT trong 3 ngày tới" />;

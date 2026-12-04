@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Assignment, AssignmentRole, ContentLink, Match } from '@/types';
 import {
   detectPlatform, effectivePriority, expectedPlatform, highlightStatus, isHighlightTracked, isHot,
-  isPlatformMismatch, MATCH_LINK_SLOT_LIST, missingRoles, sortHotFirstWithinDay, HIGHLIGHT_STATUS_LABEL,
+  isPlatformMismatch, MATCH_LINK_SLOT_LIST, missingRoles, resolveMatchRoles, sortHotFirstWithinDay, HIGHLIGHT_STATUS_LABEL,
 } from './index';
 
 const m = (o: Partial<Match> = {}): Match =>
@@ -63,17 +63,40 @@ describe('hot', () => {
 
 describe('missingRoles', () => {
   const roles = [
-    { id: 'r1', code: 'hl_cut' }, { id: 'r2', code: 'km_fbyt' }, { id: 'r3', code: 'poster' },
-    { id: 'r4', code: 'km_tiktok' }, { id: 'r5' },
+    { id: 'r1', code: 'main' }, { id: 'r2', code: 'support' }, { id: 'r5' },
   ] as AssignmentRole[];
   const a = (roleId: string, status: Assignment['status'] = 'published', matchId = 'm1') =>
     ({ matchId, roleId, status }) as Assignment;
-  it('all missing', () => expect(missingRoles(m(), [], roles)).toEqual(['hl_cut', 'km_fbyt', 'poster', 'km_tiktok']));
+  it('all missing', () => expect(missingRoles(m(), [], roles)).toEqual(['main']));
   it('active fills; cancelled/reassigned/other match do not', () => {
-    const as = [a('r1', 'draft'), a('r2', 'cancelled'), a('r3', 'reassigned'), a('r4', 'published', 'other'), a('r5')];
-    expect(missingRoles(m(), as, roles)).toEqual(['km_fbyt', 'poster', 'km_tiktok']);
+    const bad = [a('r1', 'cancelled'), a('r1', 'reassigned'), a('r1', 'published', 'other'), a('r5')];
+    expect(missingRoles(m(), bad, roles)).toEqual(['main']);
+    expect(missingRoles(m(), [a('r1', 'draft')], roles)).toEqual([]);
+    expect(missingRoles(m(), [a('r2')], roles)).toEqual(['main']); // support is optional, does not satisfy main
   });
-  it('missing role row counts as missing', () => expect(missingRoles(m(), [a('r1')], [roles[0]])).toEqual(['km_fbyt', 'poster', 'km_tiktok']));
+  it('unresolvable main role is never reported missing', () => expect(missingRoles(m(), [a('r1')], [roles[1]])).toEqual([]));
+  it('legacy names without codes resolve', () => {
+    const legacy = [{ id: 'l1', name: 'Trực chính' }, { id: 'l2', name: 'Hỗ trợ' }] as AssignmentRole[];
+    expect(missingRoles(m(), [], legacy)).toEqual(['main']);
+    expect(missingRoles(m(), [a('l1')], legacy)).toEqual([]);
+  });
+  it('no resolvable roles -> no warnings', () => expect(missingRoles(m(), [], [{ id: 'x', name: 'Khác' }] as AssignmentRole[])).toEqual([]));
+});
+
+describe('resolveMatchRoles', () => {
+  it('prefers codes', () => {
+    const r = resolveMatchRoles([{ id: 'a', name: 'Trực chính' }, { id: 'b', code: 'main', name: 'X' }, { id: 'c', code: 'support', name: 'Y' }] as AssignmentRole[]);
+    expect([r.main?.id, r.support?.id]).toEqual(['b', 'c']);
+  });
+  it('falls back to legacy names', () => {
+    const r = resolveMatchRoles([{ id: 'a', name: ' Phụ trách chính ' }, { id: 'c', name: 'hỗ trợ' }] as AssignmentRole[]);
+    expect([r.main?.id, r.support?.id]).toEqual(['a', 'c']);
+  });
+  it('prefers active over inactive', () => {
+    const r = resolveMatchRoles([{ id: 'o', code: 'main', isActive: false }, { id: 'n', name: 'Trực chính' }] as unknown as AssignmentRole[]);
+    expect(r.main?.id).toBe('n');
+  });
+  it('none -> empty', () => expect(resolveMatchRoles([])).toEqual({}));
 });
 
 describe('links', () => {

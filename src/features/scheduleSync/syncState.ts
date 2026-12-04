@@ -1,4 +1,6 @@
 import { db } from '@/data';
+import { SETTINGS_ID } from '@/data/store';
+import { sameJson } from '@/lib/sameJson';
 import type { ScheduleSyncState } from '@/types';
 
 /** app_settings.scheduleSync (jsonb) with the extra fields owned by this feature. */
@@ -13,6 +15,11 @@ export function readSyncSettings(): SyncSettings {
   return { lastRunAt: null, lastRunBy: null, lastResult: null, ...(db.settings().scheduleSync ?? {}) };
 }
 
+/** Writes only when something changes; never produces an activity log. */
 export function writeSyncSettings(patch: Partial<SyncSettings>): void {
-  db.updateSettings({ scheduleSync: { ...readSyncSettings(), ...patch } });
+  const cur = readSyncSettings();
+  if (Object.keys(patch).every((k) => sameJson(cur[k as keyof SyncSettings], patch[k as keyof SyncSettings]))) return;
+  const next = { scheduleSync: { ...cur, ...patch } };
+  if (db.get('appSettings', SETTINGS_ID)) db.update('appSettings', SETTINGS_ID, next, { log: false });
+  else db.updateSettings(next);
 }

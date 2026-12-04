@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Download, History, RotateCcw } from 'lucide-react';
-import { useCollection, useLookup } from '@/data';
+import { loadMoreActivityLogs, useCollection, useDbStore, useLookup } from '@/data';
 import { useAuth } from '@/auth';
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Select, Table, TBody, TD, TH, THead, TR, type BadgeVariant } from '@/components/ui';
 import { FilterBar, SearchInput, StaffAvatar, normalizeVN } from '@/components/shared';
@@ -40,6 +40,17 @@ export default function ActivityPage() {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [limit, setLimit] = useState(PAGE);
+  const hasMore = useDbStore((s) => s.activityLogsHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadOlder = async () => {
+    setLoadingMore(true);
+    try {
+      await loadMoreActivityLogs();
+      setLimit((x) => x + PAGE);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const visible = useMemo(
     () => (isManager ? logs : logs.filter((l) => l.actorId === currentStaff?.id)).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -243,11 +254,17 @@ export default function ActivityPage() {
           </Table>
         </Card>
       )}
-      {filtered.length > limit && (
+      {(filtered.length > limit || hasMore) && (
         <div className="mt-3 flex justify-center">
-          <Button variant="outline" size="sm" onClick={() => setLimit((x) => x + PAGE)}>
-            Xem thêm ({filtered.length - limit})
-          </Button>
+          {filtered.length > limit ? (
+            <Button variant="outline" size="sm" onClick={() => setLimit((x) => x + PAGE)}>
+              Xem thêm ({filtered.length - limit})
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => void loadOlder()} disabled={loadingMore}>
+              {loadingMore ? 'Đang tải…' : 'Tải thêm'}
+            </Button>
+          )}
         </div>
       )}
     </div>

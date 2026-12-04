@@ -28,7 +28,7 @@ describe('seed', () => {
   });
   it('seeds the 4 highlight roles with codes', () => {
     const codes = s.assignmentRoles!.map((r) => r.code).filter(Boolean);
-    expect(codes).toEqual(['hl_cut', 'km_fbyt', 'poster', 'km_tiktok']);
+    expect(codes).toEqual(['main', 'support', 'hl_cut', 'km_fbyt', 'poster', 'km_tiktok']);
     expect(s.assignmentRoles!.find((r) => r.code === 'hl_cut')!.name).toBe('Cut highlight');
   });
 });

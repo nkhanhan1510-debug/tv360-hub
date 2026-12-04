@@ -755,9 +755,13 @@ export default function ImportPage() {
                 icon={<Undo2 size={14} />}
                 onClick={async () => {
                   if (await confirm({ title: 'Hoàn tác lần import này?', danger: true, confirmText: 'Hoàn tác' })) {
-                    const r = undoImport(result.batch.id);
-                    toast.success('Đã hoàn tác', `Xóa ${r.removedMatches} trận, khôi phục ${r.restored} trận`);
-                    reset();
+                    try {
+                      const r = await undoImport(result.batch.id);
+                      toast.success('Đã hoàn tác', `Xóa ${r.removedMatches} trận, khôi phục ${r.restored} trận`);
+                      reset();
+                    } catch (e) {
+                      toast.error('Không thể hoàn tác', e instanceof Error ? e.message : String(e));
+                    }
                   }
                 }}
               >

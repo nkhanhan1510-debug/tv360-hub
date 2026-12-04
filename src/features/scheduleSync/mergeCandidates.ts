@@ -80,7 +80,7 @@ export function mergeMatches(fromId: ID, intoId: ID): MergeResult {
   const into = db.get('matches', intoId);
   if (!from || !into || fromId === intoId) throw new Error('Không thể gộp: trận không hợp lệ');
   const note = `Gộp "${from.title}" vào "${into.title}"`;
-  const opts = { action: 'merge', note };
+  const opts = { log: false } as const;
 
   const targetKeys = new Set(
     db.list('assignments').filter((a) => a.matchId === intoId && isActiveAssignment(a)).map((a) => `${a.staffId}|${a.roleId}`),
@@ -122,5 +122,6 @@ export function mergeMatches(fromId: ID, intoId: ID): MergeResult {
   db.removeMany('assignments', db.list('assignments').filter((a) => a.matchId === fromId).map((a) => a.id), { log: false });
   db.removeMany('contentLinks', db.list('contentLinks').filter((l) => l.ownerType === 'match' && l.ownerId === fromId).map((l) => l.id), { log: false });
   db.remove('matches', fromId, opts);
+  db.logActivity({ action: 'merge', entity: 'matches', entityId: intoId, summary: note, details: { fromId, intoId, movedAssignments, movedLinks } });
   return { movedAssignments, skippedAssignments, movedLinks, linkConflicts };
 }

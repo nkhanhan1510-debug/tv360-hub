@@ -1,7 +1,7 @@
 /**
  * Store-side import commit & undo (spec 3.4 step 4).
  */
-import { db } from '@/data';
+import { db, fetchActivityLogsByNote } from '@/data';
 import { checkAssignment, conflictFields, isActiveAssignment } from '@/lib/conflicts';
 import { notify } from '@/services/notify';
 import type { Assignment, ID, ImportBatch, Match, NewEntity } from '@/types';
@@ -231,11 +231,19 @@ export function commitImport(input: CommitInput): CommitResult {
 export const canUndo = (b: ImportBatch) => !b.revertedAt && Date.now() - new Date(b.createdAt).getTime() < UNDO_WINDOW_MS;
 
 /** Revert a batch: remove created entities, restore updated matches, remove unused catalog entries created by it. */
-export function undoImport(batchId: ID): { removedMatches: number; restored: number } {
+export async function undoImport(batchId: ID): Promise<{ removedMatches: number; restored: number }> {
   const b = db.get('importBatches', batchId);
   if (!b || b.revertedAt) return { removedMatches: 0, restored: 0 };
   const note = `batch:${batchId}`;
-  const logs = db.list('activityLogs').filter((l) => l.note === note);
+  // server-side query: the in-memory log window only holds the newest 200 rows
+  // merge with in-memory logs: just-written rows may not have reached the server yet
+  const byId = new Map([...(await fetchActivityLogsByNote(note)), ...db.list('activityLogs').filter((l) => l.note === note)].map((l) => [l.id, l]));
+  const logs = [...byId.values()];
+  const updates = logs.filter((l) => l.entity === 'matches' && l.action === 'import' && l.before).sort((a, b2) => a.createdAt.localeCompare(b2.createdAt));
+  const firstBefore = new Map<ID, Match>();
+  for (const l of updates) if (!firstBefore.has(l.entityId)) firstBefore.set(l.entityId, l.before as Match);
+  if (firstBefore.size < b.stats.updated)
+    throw new Error(`Không thể hoàn tác: thiếu ${b.stats.updated - firstBefore.size} bản ghi trạng thái trước khi import (nhật ký hoạt động không đầy đủ). Chưa có thay đổi nào được thực hiện.`);
 
   const exists = <C extends 'tasks' | 'assignments' | 'matches'>(c: C, ids: ID[] = []) => ids.filter((id) => db.get(c, id));
   const assignIds = exists('assignments', b.createdAssignmentIds);
@@ -256,9 +264,6 @@ export function undoImport(batchId: ID): { removedMatches: number; restored: num
 
   // restore updated matches
   let restored = 0;
-  const updates = logs.filter((l) => l.entity === 'matches' && l.action === 'import' && l.before).sort((a, b2) => a.createdAt.localeCompare(b2.createdAt));
-  const firstBefore = new Map<ID, Match>();
-  for (const l of updates) if (!firstBefore.has(l.entityId)) firstBefore.set(l.entityId, l.before as Match);
   for (const [id, before] of firstBefore) {
     if (!db.get('matches', id)) continue;
     const { id: _id, createdAt: _c, ...rest } = before;

@@ -43,15 +43,39 @@ export function createLocalAdapter(): DataAdapter {
         (read(c) as AnyRow[]).map((r) => (r.id === id ? { ...r, ...patch } : r)),
       );
     },
+    async updateMany(c, items) {
+      const m = new Map(items.map((i) => [i.id, i.patch]));
+      write(
+        c,
+        (read(c) as AnyRow[]).map((r) => (m.has(r.id) ? { ...r, ...m.get(r.id) } : r)),
+      );
+    },
+    async listActivityLogsByNote(note) {
+      return read('activityLogs').filter((l) => l.note === note);
+    },
     async remove(c, ids) {
       const set = new Set(toArray(ids));
       write(c, (read(c) as AnyRow[]).filter((r) => !set.has(r.id)));
+    },
+    async upsert(c, rows) {
+      const list = rows as unknown as AnyRow[];
+      const incoming = new Map(list.map((r) => [r.id, r]));
+      const cur = read(c) as AnyRow[];
+      const seen = new Set(cur.map((r) => r.id));
+      write(c, [...cur.map((r) => incoming.get(r.id) ?? r), ...list.filter((r) => !seen.has(r.id))]);
+    },
+    async listActivityLogs({ limit, before }) {
+      const all = read('activityLogs')
+        .slice()
+        .sort((a, b) => (b.createdAt === a.createdAt ? b.id.localeCompare(a.id) : b.createdAt.localeCompare(a.createdAt)));
+      const rest = before ? all.filter((l) => l.createdAt < before.createdAt || (l.createdAt === before.createdAt && l.id < before.id)) : all;
+      return rest.slice(0, limit);
     },
     subscribe(cb) {
       const handler = (e: StorageEvent) => {
         if (!e.key?.startsWith(STORAGE_PREFIX)) return;
         const c = e.key.slice(STORAGE_PREFIX.length) as CollectionName;
-        if (COLLECTIONS.includes(c)) cb(c);
+        if (COLLECTIONS.includes(c)) cb({ collection: c });
       };
       window.addEventListener('storage', handler);
       return () => window.removeEventListener('storage', handler);

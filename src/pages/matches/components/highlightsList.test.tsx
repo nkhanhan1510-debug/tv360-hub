@@ -70,24 +70,49 @@ describe('highlights list UI', () => {
     const hot = mk('Hot match', '2026-03-02T10:00:00Z', { sheetHot: true });
     const normal = mk('Normal match', '2026-03-02T12:00:00Z');
     renderTable([hot, normal]);
-    expect(screen.getAllByText(/Thiếu 4 vai trò/)).toHaveLength(1);
+    expect(screen.getAllByText(/Thiếu người phụ trách chính/)).toHaveLength(1);
   });
 
   it('selecting a staff in a role dropdown creates an assignment', () => {
     const m = mk('Hot match', '2026-03-02T10:00:00Z', { sheetHot: true });
     renderTable([m]);
-    const select = screen.getByLabelText('Cut highlight - Hot match') as HTMLSelectElement;
+    const select = screen.getByLabelText('Phụ trách chính - Hot match') as HTMLSelectElement;
     fireEvent.change(select, { target: { value: staff.id } });
-    const cut = db.list('assignmentRoles').find((r) => r.code === 'hl_cut')!;
+    const cut = db.list('assignmentRoles').find((r) => r.code === 'main')!;
     const created = db.list('assignments').filter((a) => a.matchId === m.id && a.roleId === cut.id);
     expect(created).toHaveLength(1);
     expect(created[0].staffId).toBe(staff.id);
   });
 
+  it('table has no Trạng thái / Highlight columns and exactly the 2 role columns', () => {
+    renderTable([mk('Normal match', '2026-03-02T12:00:00Z')]);
+    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    expect(heads).not.toContain('Trạng thái');
+    expect(heads).not.toContain('Highlight');
+    expect(heads.slice(-3)).toEqual(['Kênh', 'Phụ trách chính', 'Hỗ trợ']);
+  });
+
+  it('badges: "Chưa phân công" without main; empty Hỗ trợ shows "—"; no "Thiếu N vai trò"', () => {
+    const m = mk('Normal match', '2026-03-02T12:00:00Z');
+    renderTable([m], false);
+    expect(screen.getByText('Chưa phân công')).toBeTruthy();
+    expect(screen.queryByText(/Thiếu \d+ vai trò/)).toBeNull();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+  });
+
+  it('with a main assignee there is no warning badge and empty support is "—"', () => {
+    const m = mk('Normal match', '2026-03-02T12:00:00Z');
+    const main = db.list('assignmentRoles').find((r) => r.code === 'main')!;
+    db.insert('assignments', { matchId: m.id, staffId: staff.id, roleId: main.id, status: 'published', hasConflict: false } as never);
+    renderTable([m], false);
+    expect(screen.queryByText('Chưa phân công')).toBeNull();
+    expect(screen.queryByText('Thiếu')).toBeNull();
+  });
+
   it('viewers get read-only cells (no dropdown)', () => {
     const m = mk('Hot match', '2026-03-02T10:00:00Z', { sheetHot: true });
     renderTable([m], false);
-    expect(screen.queryByLabelText('Cut highlight - Hot match')).toBeNull();
+    expect(screen.queryByLabelText('Phụ trách chính - Hot match')).toBeNull();
   });
 
   it('sorts HOT first within a day', () => {

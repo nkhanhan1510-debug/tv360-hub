@@ -1,5 +1,5 @@
 export { reconcile, DATE_FALLBACK_DAYS } from './reconcile';
-export { applyPlan, syncRows, SPORT_RULES } from './apply';
+export { applyPlan, applyPlanAsync, syncRows, SPORT_RULES } from './apply';
 export { useSyncStatus } from './syncStatus';
 export { SYNC_INTERVAL_MS } from './syncConfig';
 export const SOFT_LOCK_MS = 4 * 60_000;

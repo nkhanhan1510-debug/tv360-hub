@@ -44,7 +44,7 @@ describe('import commit / undo', () => {
     const as = db.list('assignments');
     expect(as).toHaveLength(56);
     expect(as.every((a) => a.status === 'published')).toBe(true);
-    const main = db.list('assignmentRoles').find((x) => x.name === 'Trực chính')!;
+    const main = db.list('assignmentRoles').find((x) => x.code === 'main')!;
     expect(as.every((a) => a.roleId === main.id)).toBe(true);
     // tasks feature is disabled (TASKS_ENABLED=false): generateTasks:true must not create tasks
     expect(db.list('tasks')).toHaveLength(0);
@@ -58,9 +58,9 @@ describe('import commit / undo', () => {
     expect(db.list('notifications').length).toBeGreaterThan(0);
   });
 
-  it('undo removes created entities and marks revertedAt', () => {
+  it('undo removes created entities and marks revertedAt', async () => {
     const r = commitImport({ raw: rawUNL(), skipped: new Set(), options: opts, fileName: 'unl.csv', source: 'csv', mapping: {}, generateTasks: true });
-    const u = undoImport(r.batch.id);
+    const u = await undoImport(r.batch.id);
     expect(u.removedMatches).toBe(56);
     expect(db.list('matches')).toHaveLength(0);
     expect(db.list('assignments')).toHaveLength(0);
@@ -68,7 +68,7 @@ describe('import commit / undo', () => {
     expect(db.get('importBatches', r.batch.id)!.revertedAt).toBeTruthy();
   });
 
-  it('update mode updates existing seeded matches and undo restores them', () => {
+  it('update mode updates existing seeded matches and undo restores them', async () => {
     loadSeed(true);
     const raw = rawUNL();
     raw[0].time = '2:00';
@@ -77,9 +77,21 @@ describe('import commit / undo', () => {
     expect(r.updated).toBe(56);
     expect(r.created).toBe(0);
     expect(formatVN(db.get('matches', target.id)!.startAt, 'HH:mm')).toBe('02:00');
-    undoImport(r.batch.id);
+    await undoImport(r.batch.id);
     expect(formatVN(db.get('matches', target.id)!.startAt, 'HH:mm')).toBe('01:45');
     expect(db.list('matches')).toHaveLength(56);
+  });
+
+  it('undo aborts with an error (no partial restore) when snapshots are missing', async () => {
+    loadSeed(true);
+    const raw = rawUNL();
+    const r = commitImport({ raw, skipped: new Set(), options: { ...opts, mode: 'update' }, fileName: 'unl.csv', source: 'csv', mapping: {}, generateTasks: false });
+    useDbStore.setState((st) => ({ data: { ...st.data, activityLogs: [] } }));
+    mem.delete('tv360hub:v1:activityLogs');
+    const before = db.list('matches').length;
+    await expect(undoImport(r.batch.id)).rejects.toThrow(/Không thể hoàn tác/);
+    expect(db.list('matches')).toHaveLength(before);
+    expect(db.get('importBatches', r.batch.id)!.revertedAt).toBeFalsy();
   });
 
   it('skipped rows and unknown staff rows are not imported', () => {

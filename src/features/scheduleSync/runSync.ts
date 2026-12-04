@@ -1,6 +1,6 @@
 import { reloadCollection } from '@/data';
 import { nowISO } from '@/lib/time';
-import { applyPlan, newCompetitionNames, planSync } from './apply';
+import { applyPlanAsync, newCompetitionNames, planSync } from './apply';
 import { seenNamesFromRows } from './competitionAlias';
 import { acquireDbLock, newRunId, releaseDbLock, withTabLock } from './lock';
 import { readSyncSettings, writeSyncSettings } from './syncState';
@@ -26,7 +26,7 @@ export interface RunOptions {
   now?: () => number;
 }
 
-const summary = (r: SyncResult) => `+${r.created} ~${r.updated} ?${r.missing} ↩${r.restored}`;
+const summary = (r: SyncResult) => r.error ? `Lỗi: ${r.error}` : `+${r.created} ~${r.updated} ?${r.missing} ↩${r.restored}`;
 
 /** Soft lock check against app_settings.scheduleSync.lastRunAt. */
 export function isLockedByOtherRun(nowMs: number): boolean {
@@ -57,14 +57,14 @@ async function runLocked(opts: RunOptions, nowMs: number): Promise<SyncResult | 
     const at = new Date(nowMs).toISOString();
     const plan = planSync(parsed.rows, { hotKnown, activeTabs: new Set(parsed.parsedTabs) });
     writeSyncSettings({ lastSeenCompetitionNames: seenNamesFromRows(parsed.rows) });
-    const result = applyPlan(plan, at);
+    const result = await applyPlanAsync(plan, at, { tabs: parsed.parsedTabs, skippedCount: parsed.skipped.length });
     releaseDbLock(runId, summary(result));
     const dupes = plan.duplicates.map((r) => ({ sheet: r.meta.__sheet ?? '', sheetRow: r.sheetRow, reason: 'Trùng dòng', raw: [r.competition, r.date, r.title] }));
     useSyncStatus.setState({
       running: false,
       lastRunAt: at,
       result,
-      error: null,
+      error: result.error ?? null,
       skipped: [...parsed.skipped.map((s) => ({ sheet: s.sheet, sheetRow: s.sheetRow, reason: s.reason, raw: s.raw })), ...dupes],
       inferredCount: parsed.rows.filter((r) => r.dateInferred).length,
       tabs: { found: parsed.foundTabs, selected: parsed.selectedTabs, skipped: parsed.skippedTabs },

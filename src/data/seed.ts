@@ -52,9 +52,11 @@ export function buildSeed(): Rows {
   const tt_ = (name: string) => taskTypes.find((t) => t.name === name)!.id;
 
   const assignmentRoles = [
-    ...['Trực chính', 'Hỗ trợ', 'Duyệt nội dung'].map((name) => ({ name, code: undefined as string | undefined })),
-    ...HIGHLIGHT_ROLE_DEFS,
-  ].map((r, i) => ({ ...base(), ...r, sortOrder: i, isActive: true }));
+    { name: 'Phụ trách chính', code: 'main' as string | undefined, active: true },
+    { name: 'Hỗ trợ', code: 'support' as string | undefined, active: true },
+    { name: 'Duyệt nội dung', code: undefined as string | undefined, active: true },
+    ...HIGHLIGHT_ROLE_DEFS.map((d) => ({ ...d, active: false })), // legacy, inactive since 0010
+  ].map(({ active, ...r }, i) => ({ ...base(), ...r, sortOrder: i, isActive: active }));
   const mainRole = assignmentRoles[0].id;
 
   const compDefs = [

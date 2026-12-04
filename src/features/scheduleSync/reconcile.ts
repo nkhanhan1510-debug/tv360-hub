@@ -1,3 +1,4 @@
+import { sameJson } from '@/lib/sameJson';
 import { localDateStr } from '@/lib/time';
 import { norm } from '@/pages/matches/lib/pure';
 import { normCompetition } from './competitionAlias';
@@ -20,7 +21,11 @@ export interface ReconcileOptions {
 
 const dayDiff = (a: string, b: string): number => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
 
-const sameJson = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+export { sameJson };
+
+/** Same instant (ISO strings may differ in format, e.g. ms / offset). */
+const sameInstant = (a: string, b: string): boolean => a === b || (!Number.isNaN(Date.parse(a)) && Date.parse(a) === Date.parse(b));
+
 
 /** sheetMeta to persist: parsed meta plus `dateInferred: 'true'` when the date was inferred (absent otherwise). */
 export function sheetMetaOf(r: ParsedScheduleRow): Record<string, string> {
@@ -31,7 +36,7 @@ export function sheetMetaOf(r: ParsedScheduleRow): Record<string, string> {
 function diffPatch(m: Match, r: ParsedScheduleRow, hotKnown: boolean): Partial<Match> {
   const p: Partial<Match> = {};
   if (m.title !== r.title) p.title = r.title;
-  if (m.startAt !== r.startAt) p.startAt = r.startAt;
+  if (!sameInstant(m.startAt, r.startAt)) p.startAt = r.startAt;
   if (m.durationMin !== r.durationMin) p.durationMin = r.durationMin;
   if (m.syncKey !== r.syncKey) p.syncKey = r.syncKey;
   if (m.sheetRow !== r.sheetRow) p.sheetRow = r.sheetRow;

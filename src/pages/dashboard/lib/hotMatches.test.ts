@@ -31,18 +31,16 @@ describe('filterHotUpcoming', () => {
 
 describe('buildHotItems', () => {
   const roles = [
-    { id: 'r1', code: 'hl_cut' },
-    { id: 'r2', code: 'km_fbyt' },
-    { id: 'r3', code: 'poster' },
-    { id: 'r4', code: 'km_tiktok' },
+    { id: 'r1', code: 'main' },
+    { id: 'r2', code: 'support' },
   ] as AssignmentRole[];
   const asg = (roleId: string): Assignment => ({ id: 'a' + roleId, matchId: 'm', roleId, status: 'confirmed' }) as unknown as Assignment;
   const link = (slot: string, url = 'https://x', ownerId = 'm'): ContentLink =>
     ({ id: slot + ownerId, ownerType: 'match', ownerId, slot, url }) as ContentLink;
 
   it('computes missing roles, link count and status', () => {
-    const [item] = buildHotItems([mk('m', 1)], [asg('r1')], roles, [link('a'), link('b'), link('c', ''), link('d', 'https://x', 'other')], NOW);
-    expect(item.missing).toEqual(['km_fbyt', 'poster', 'km_tiktok']);
+    const [item] = buildHotItems([mk('m', 1)], [asg('r2')], roles, [link('a'), link('b'), link('c', ''), link('d', 'https://x', 'other')], NOW);
+    expect(item.missing).toEqual(['main']);
     expect(item.linkCount).toBe(2);
     expect(item.status).toBe('upcoming');
   });

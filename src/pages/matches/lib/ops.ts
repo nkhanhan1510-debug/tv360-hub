@@ -3,7 +3,7 @@
  * All writes go through `db`; notifications through `notify`.
  */
 import { db } from '@/data';
-import { checkAssignment, conflictFields, evaluateOverride, isActiveAssignment, type ConflictResult } from '@/lib/conflicts';
+import { checkAssignment, conflictFields, evaluateOverride, isActiveAssignment, MATCH_UI_RULES, type ConflictResult } from '@/lib/conflicts';
 import { TASKS_ENABLED } from '@/lib/features';
 import { formatVN } from '@/lib/time';
 import { notify } from '@/services/notify';
@@ -12,10 +12,11 @@ import { taskDeadline } from './pure';
 
 export const matchLink = (id: ID) => `/matches?id=${id}`;
 
-/** Default "Trực chính" role id (by name, else first active role). */
+/** Default "Phụ trách chính" role id (code 'main', else legacy name, else first active role). */
 export function mainRoleId(): ID {
   const roles = db.list('assignmentRoles').filter((r) => r.isActive !== false).sort((a, b) => a.sortOrder - b.sortOrder);
-  return (roles.find((r) => r.name.trim().toLowerCase() === 'trực chính') ?? roles[0])?.id ?? '';
+  const byName = (n: string) => roles.find((r) => r.name.trim().toLowerCase() === n);
+  return (roles.find((r) => r.code === 'main') ?? byName('phụ trách chính') ?? byName('trực chính') ?? roles[0])?.id ?? '';
 }
 
 /** Task templates applicable to a competition (+ stage). Stage-specific templates override generic ones of same type. */
@@ -76,6 +77,8 @@ export function checkFor(match: Match, staffId: ID, excludeAssignmentId?: ID, ex
     excludeAssignmentId,
     roleId,
     allStaff: db.list('staff'),
+    rules: MATCH_UI_RULES,
+    compactMessages: true,
   });
 }
 

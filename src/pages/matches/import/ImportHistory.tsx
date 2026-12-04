@@ -23,8 +23,12 @@ export function ImportHistory() {
       confirmText: 'Hoàn tác',
     });
     if (!ok) return;
-    const r = undoImport(id);
-    toast.success('Đã hoàn tác import', `Xóa ${r.removedMatches} trận, khôi phục ${r.restored} trận`);
+    try {
+      const r = await undoImport(id);
+      toast.success('Đã hoàn tác import', `Xóa ${r.removedMatches} trận, khôi phục ${r.restored} trận`);
+    } catch (e) {
+      toast.error('Không thể hoàn tác', e instanceof Error ? e.message : String(e));
+    }
   };
 
   return (

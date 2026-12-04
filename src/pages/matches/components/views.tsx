@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, UserX } from 'lucide-react';
-import { CompetitionAvatar, ConflictBadge, StaffAvatar, StatusBadge } from '@/components/shared';
+import { CompetitionAvatar, ConflictBadge, StaffAvatar } from '@/components/shared';
 import { useCollection } from '@/data';
-import { highlightStatus, isHot, missingRoles } from '@/features/highlights';
+import { isHot, MATCH_ROLE_DEFS, missingRoles, resolveMatchRoles } from '@/features/highlights';
 import { indexMergeCandidates } from '@/features/scheduleSync';
-import { HIGHLIGHT_ROLE_DEFS } from '@/types';
 import { Badge, EmptyState, Table, TBody, TD, TH, THead, Tooltip, TR } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { addDaysStr, formatVN, localDateStr, nightLabel, weekdayVN, weekDays, weekStart } from '@/lib/time';
 import type { ID, Match } from '@/types';
 import { MATCH_STATUS_LABEL } from '@/types';
 import { addMonths, monthStartStr, type DateScope } from '../lib/filters';
-import { HighlightStatusChip } from './HighlightStatusChip';
 import { HotBadge } from './HotBadge';
 import { RoleCell } from './RoleCell';
 import { EMPTY_META, type MatchMeta } from '../lib/useMatchData';
@@ -40,8 +38,9 @@ function TimeCell({ m }: { m: Match }) {
   );
 }
 
-function StaffCell({ m, meta }: { m: Match; meta: MatchMeta }) {
-  if (!meta.staffIds.length)
+/** "Phụ trách" cell: warns only when the match has no main person. */
+function StaffCell({ meta, hasMain }: { meta: MatchMeta; hasMain: boolean }) {
+  if (!hasMain)
     return (
       <Badge variant="warning">
         <UserX size={11} /> Chưa phân công
@@ -52,11 +51,6 @@ function StaffCell({ m, meta }: { m: Match; meta: MatchMeta }) {
       {meta.staffIds.map((id) => (
         <StaffAvatar key={id} staffId={id} size="xs" showName />
       ))}
-      {meta.staffIds.length < (m.requiredStaff || 1) && (
-        <Badge variant="warning" title="Thiếu người">
-          thiếu {(m.requiredStaff || 1) - meta.staffIds.length}
-        </Badge>
-      )}
     </div>
   );
 }
@@ -85,16 +79,15 @@ function sheetHint(m: Match): string {
   return [...new Set(vals)].join(' · ');
 }
 
-export function MatchTableView({ matches, meta, lookups, onOpen, selected, onToggle, onToggleAll, canEdit, onQuickEdit, canAssign = false, now }: TableViewProps) {
+export function MatchTableView({ matches, meta, lookups, onOpen, selected, onToggle, onToggleAll, canEdit, onQuickEdit, canAssign = false }: TableViewProps) {
   const roleRows = useCollection('assignmentRoles');
-  const contentLinks = useCollection('contentLinks');
   const staffRows = useCollection('staff');
   const allMatches = useCollection('matches');
   const mergeIndex = useMemo(() => indexMergeCandidates(allMatches), [allMatches]);
-  const hlRoles = useMemo(
-    () => HIGHLIGHT_ROLE_DEFS.map((d) => roleRows.find((r) => r.code === d.code)).filter((r): r is NonNullable<typeof r> => !!r),
-    [roleRows],
-  );
+  const hlRoles = useMemo(() => {
+    const resolved = resolveMatchRoles(roleRows);
+    return MATCH_ROLE_DEFS.map((d) => ({ code: d.code, name: d.name, role: resolved[d.code] }));
+  }, [roleRows]);
   const activeStaff = useMemo(() => staffRows.filter((x) => x.status !== 'left').sort((a, b) => a.displayName.localeCompare(b.displayName)), [staffRows]);
   const [editing, setEditing] = useState<{ id: ID; field: 'time' | 'channel' } | null>(null);
   const allChannels = useMemo(() => [...lookups.channels.values()].filter((c) => c.isActive !== false).sort((a, b) => a.sortOrder - b.sortOrder), [lookups.channels]);
@@ -122,10 +115,8 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
           <TH>Giờ</TH>
           <TH>Phụ trách</TH>
           <TH>Kênh</TH>
-          <TH>Trạng thái</TH>
-          <TH>Highlight</TH>
           {hlRoles.map((r) => (
-            <TH key={r.id}>{r.name}</TH>
+            <TH key={r.code}>{r.role?.name ?? r.name}</TH>
           ))}
         </TR>
       </THead>
@@ -137,6 +128,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
           const hot = isHot(m);
           const matchAssignments = mt.assignments;
           const missing = missingRoles(m, mt.assignments, roleRows);
+          const hasMain = missing.length === 0;
           const hint = sheetHint(m);
           const timeLocked = m.source === 'sheet';
           return (
@@ -177,7 +169,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                 {hot && <HotBadge className="ml-1.5" />}
                 {hot && missing.length > 0 && (
                   <span role="alert" className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] font-medium text-danger">
-                    <AlertTriangle size={11} /> Thiếu {missing.length} vai trò
+                    <AlertTriangle size={11} /> Thiếu người phụ trách chính
                   </span>
                 )}
                 {mergeIndex.has(m.id) && (
@@ -212,7 +204,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                 )}
               </TD>
               <TD className="min-w-[140px]">
-                <StaffCell m={m} meta={mt} />
+                <StaffCell meta={mt} hasMain={hasMain} />
               </TD>
               <TD className="min-w-[120px]">
                 {isEditCh && canEdit ? (
@@ -240,22 +232,20 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                   </button>
                 )}
               </TD>
-              <TD>
-                <StatusBadge kind="match" status={m.status} />
-              </TD>
-              <TD>
-                <HighlightStatusChip status={highlightStatus(m, contentLinks, now ?? Date.now())} />
-              </TD>
               {hlRoles.map((r) => (
-                <TD key={r.id}>
-                  <RoleCell
-                    match={m}
-                    role={r}
-                    assignments={matchAssignments}
-                    staff={activeStaff}
-                    canAssign={canAssign}
-                    missing={hot && missing.includes(r.code as (typeof missing)[number])}
-                  />
+                <TD key={r.code}>
+                  {r.role ? (
+                    <RoleCell
+                      match={m}
+                      role={r.role}
+                      assignments={matchAssignments}
+                      staff={activeStaff}
+                      canAssign={canAssign}
+                      missing={r.code === 'main' && missing.includes('main')}
+                    />
+                  ) : (
+                    <span className="text-fg-muted">—</span>
+                  )}
                 </TD>
               ))}
             </TR>

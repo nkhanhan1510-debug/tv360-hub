@@ -38,7 +38,14 @@ export interface CheckAssignmentInput {
   roleId?: ID;
   /** all staff, used for team-average workload (rule E). Defaults to staff seen in assignments. */
   allStaff?: Staff[];
+  /** allow-list of issue codes to report (default: all). Used by UIs that only surface some warnings. */
+  rules?: ConflictCode[];
+  /** short Vietnamese messages for parallel overload ("Trùng N trận cùng khung giờ") */
+  compactMessages?: boolean;
 }
+
+/** Only the warnings surfaced in the Matches assignment UI. */
+export const MATCH_UI_RULES: ConflictCode[] = ['PARALLEL_EXCEEDED', 'BUSY_OVERLAP', 'DUPLICATE_IN_MATCH', 'STAFF_INACTIVE'];
 
 const RANK: Record<ConflictLevel, number> = { ok: 0, warn: 1, error: 2, blocked: 3 };
 export const levelRank = (l: ConflictLevel) => RANK[l];
@@ -104,7 +111,9 @@ export function checkAssignment(input: CheckAssignmentInput): ConflictResult {
       issues.push({
         code: 'PARALLEL_EXCEEDED',
         level: 'error',
-        message: `Trùng ca trực: ${total} trận cùng lúc, vượt giới hạn ${settings.maxParallelMatches} (${names})`,
+        message: input.compactMessages
+          ? `Trùng ${total} trận cùng khung giờ`
+          : `Trùng ca trực: ${total} trận cùng lúc, vượt giới hạn ${settings.maxParallelMatches} (${names})`,
         refId: overlapping[0].id,
       });
     }
@@ -160,7 +169,8 @@ export function checkAssignment(input: CheckAssignmentInput): ConflictResult {
     }
   }
 
-  return { level: maxLevel(issues.map((i) => i.level)), issues };
+  const kept = input.rules ? issues.filter((i) => input.rules!.includes(i.code)) : issues;
+  return { level: maxLevel(kept.map((i) => i.level)), issues: kept };
 }
 
 export interface Workload {
