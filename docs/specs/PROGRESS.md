@@ -77,7 +77,8 @@ Spec: `docs/specs/phase2-highlights.md`. Thứ tự WP0 → {WP1, WP3, WP7} → 
 - [x] Vercel live: https://tv360-hub.vercel.app (build 37s, trang đăng nhập Supabase hiện đúng; /matches trả 200 nhờ rewrite SPA). Supabase Auth: Site URL = domain Vercel; Redirect URLs = localhost:5173 + https://tv360-hub.vercel.app/**.
 - [!] Google API key CHƯA cho phép domain Vercel: Referer vercel → 403, localhost → 200. Chờ user thêm `https://tv360-hub.vercel.app/*` vào Website restrictions.
 ## >>> BÀN GIAO (2026-12-08, main session ~55% context) — đọc mục này trước
-Trạng thái: Phase 6 code gần xong, CHƯA commit (≈80 file). HEAD = fdeb8a1 trên origin/main.
+CẬP NHẬT: Phase 6 ĐÃ PUSH (commit a6a74b7) sau khi main kiểm chứng typecheck sạch, 533/533 test, build OK. Đã gửi user danh sách bước Supabase (mục 3 dưới). Còn chờ user chạy 0012 + deploy 2 Edge Function.
+(cũ) Trạng thái: Phase 6 code gần xong, CHƯA commit (≈80 file). HEAD = fdeb8a1 trên origin/main.
 Đang chạy (chờ notification): (A) agent sửa 0012 + Edge Functions + fetchPreview; (C) agent báo lỗi ảnh đối soát + PasteImageButton. Agent (B) frontend fixes đã xong.
 Bước tiếp theo khi A và C xong:
 1. Chạy `npm run typecheck`, `npx vitest run`, `npm run build` trên toàn bộ tree; sửa nếu lỗi (giao sonnet).
