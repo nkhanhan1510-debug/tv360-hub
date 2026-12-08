@@ -19,6 +19,8 @@ export interface ParsedScheduleRow {
   channel?: string;
   /** row background is yellow */
   hot: boolean;
+  /** 'Độc quyền' column; undefined when the sheet has no such column */
+  exclusive?: boolean;
   /** raw cells (incl. free-text staff columns), read-only hints */
   meta: Record<string, string>;
   syncKey: string;
@@ -50,6 +52,10 @@ export interface SyncPreview {
   restored: number;
   hot: number;
   newCompetitions: string[];
+  /** rows older than the retention cutoff that were not synced */
+  skippedOld: number;
+  /** retention cutoff 'YYYY-MM-DD' */
+  cutoff: string;
 }
 
 export interface SyncResult {

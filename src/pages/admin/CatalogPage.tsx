@@ -1,7 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/auth';
 import { Badge, PageHeader, Tabs } from '@/components/ui';
 import { useCollection, useLookup } from '@/data';
+import { isSafeTvcUrl } from '@/features/ads';
 import { EVENT_KIND_LABEL, type EventKind } from '@/types';
 import { CatalogTable, type CatalogConfig } from './components/CatalogTable';
 import { deadlineLabel, uniqueKey, type CatalogCollection } from './lib/usage';
@@ -15,8 +17,20 @@ const TAB_LABEL: Record<CatalogCollection, string> = {
   participants: 'Đội / VĐV',
   posterTypes: 'Loại poster',
   newsletterTypes: 'Loại bản tin',
+  adBrands: 'Nhãn hàng quảng cáo',
+  productCategories: 'Hạng mục sản phẩm',
+  slotCategoryMap: 'Ghép ô link → hạng mục',
 };
 const TAB_ORDER = Object.keys(TAB_LABEL) as CatalogCollection[];
+/** Managers (no manageCatalog) only maintain the ad-brand catalog. */
+const MANAGER_TABS: CatalogCollection[] = ['adBrands'];
+
+const OWNER_OPTIONS = [
+  { value: 'match', label: 'Trận' },
+  { value: 'poster', label: 'Poster' },
+  { value: 'newsletter', label: 'Bản tin' },
+  { value: 'clip', label: 'Clip' },
+];
 
 const Muted = ({ children }: { children?: ReactNode }) => <span className="text-fg-muted">{children || '—'}</span>;
 
@@ -49,9 +63,11 @@ function typeConfig(collection: 'posterTypes' | 'newsletterTypes', singular: str
 }
 
 export default function CatalogPage() {
+  const { can } = useAuth();
+  const tabs = useMemo<CatalogCollection[]>(() => (can('manageCatalog') ? TAB_ORDER : MANAGER_TABS), [can]);
   const [params, setParams] = useSearchParams();
   const tabParam = params.get('tab') as CatalogCollection | null;
-  const [tab, setTabState] = useState<CatalogCollection>(tabParam && TAB_ORDER.includes(tabParam) ? tabParam : 'sports');
+  const [tab, setTabState] = useState<CatalogCollection>(tabParam && tabs.includes(tabParam) ? tabParam : tabs[0]);
   const setTab = (t: CatalogCollection) => {
     setTabState(t);
     const p = new URLSearchParams(params);
@@ -67,6 +83,9 @@ export default function CatalogPage() {
   const participants = useCollection('participants');
   const posterTypes = useCollection('posterTypes');
   const newsletterTypes = useCollection('newsletterTypes');
+  const adBrands = useCollection('adBrands');
+  const productCategories = useCollection('productCategories');
+  const slotMaps = useCollection('slotCategoryMap');
   const sportById = useLookup('sports');
   const platformById = useLookup('socialPlatforms');
 
@@ -79,6 +98,9 @@ export default function CatalogPage() {
     participants: participants.length,
     posterTypes: posterTypes.length,
     newsletterTypes: newsletterTypes.length,
+    adBrands: adBrands.length,
+    productCategories: productCategories.length,
+    slotCategoryMap: slotMaps.length,
   };
 
   const configs = useMemo<Record<CatalogCollection, CatalogConfig>>(() => {
@@ -91,6 +113,8 @@ export default function CatalogPage() {
       .map((p) => ({ value: p.id, label: p.name }));
     const eventKindOptions = (Object.keys(EVENT_KIND_LABEL) as EventKind[]).map((k) => ({ value: k, label: EVENT_KIND_LABEL[k] }));
 
+    const categoryOptions = [...productCategories].sort((a, b) => a.sortOrder - b.sortOrder).map((c) => ({ value: c.id, label: c.name }));
+    const categoryById = new Map(productCategories.map((c) => [c.id, c]));
     return {
       sports: {
         collection: 'sports',
@@ -294,8 +318,71 @@ export default function CatalogPage() {
       },
       posterTypes: typeConfig('posterTypes', 'loại poster', 'VD: Lịch thi đấu'),
       newsletterTypes: typeConfig('newsletterTypes', 'loại bản tin', 'VD: Bản tin sáng'),
+      adBrands: {
+        collection: 'adBrands',
+        singular: 'nhãn hàng quảng cáo',
+        sortable: true,
+        managerEditable: true,
+        searchKeys: ['name', 'note'],
+        defaults: () => ({ name: '', tvcUrl: '', note: '' }),
+        fields: [
+          { key: 'name', label: 'Tên nhãn hàng', type: 'text', required: true, unique: true, full: true },
+          { key: 'tvcUrl', label: 'Link TVC (Google Drive)', type: 'url', httpsOnly: true, full: true, placeholder: 'https://drive.google.com/…' },
+          { key: 'note', label: 'Ghi chú', type: 'textarea' },
+        ],
+        columns: [
+          { key: 'name', label: 'Tên', render: (r) => <span className="font-medium">{String(r.name)}</span> },
+          {
+            key: 'tvcUrl',
+            label: 'Link TVC',
+            render: (r) =>
+              isSafeTvcUrl(r.tvcUrl as string | null) ? (
+                <a href={String(r.tvcUrl)} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">
+                  Mở TVC
+                </a>
+              ) : (
+                <Muted />
+              ),
+          },
+          { key: 'note', label: 'Ghi chú', render: (r) => <Muted>{String(r.note ?? '')}</Muted> },
+        ],
+      },
+      productCategories: {
+        collection: 'productCategories',
+        singular: 'hạng mục sản phẩm',
+        sortable: true,
+        searchKeys: ['name'],
+        defaults: () => ({ name: '', isVideo: false }),
+        fields: [
+          { key: 'name', label: 'Tên hạng mục', type: 'text', required: true, unique: true, full: true },
+          { key: 'isVideo', label: 'Là video (cần thời lượng m:ss)', type: 'checkbox' },
+        ],
+        columns: [
+          { key: 'name', label: 'Tên', render: (r) => <span className="font-medium">{String(r.name)}</span> },
+          { key: 'isVideo', label: 'Video', render: (r) => (r.isVideo ? <Badge variant="outline">Video</Badge> : <Muted />) },
+        ],
+      },
+      slotCategoryMap: {
+        collection: 'slotCategoryMap',
+        singular: 'ô ghép hạng mục',
+        sortable: false,
+        noActive: true,
+        searchKeys: ['slotPrefix'],
+        description: 'Quy ước: ô link có khóa bắt đầu bằng tiền tố sẽ được tính vào hạng mục. Tiền tố trống = mọi ô của loại đối tượng.',
+        defaults: () => ({ ownerType: 'match', slotPrefix: '', categoryId: productCategories[0]?.id ?? '' }),
+        fields: [
+          { key: 'ownerType', label: 'Loại đối tượng', type: 'select', required: true, options: OWNER_OPTIONS },
+          { key: 'slotPrefix', label: 'Tiền tố ô link', type: 'text', placeholder: 'VD: km_ (để trống = mọi ô)' },
+          { key: 'categoryId', label: 'Hạng mục', type: 'select', required: true, options: categoryOptions },
+        ],
+        columns: [
+          { key: 'ownerType', label: 'Đối tượng', render: (r) => OWNER_OPTIONS.find((o) => o.value === r.ownerType)?.label ?? String(r.ownerType) },
+          { key: 'slotPrefix', label: 'Tiền tố', render: (r) => <Muted>{String(r.slotPrefix ?? '')}</Muted> },
+          { key: 'categoryId', label: 'Hạng mục', render: (r) => categoryById.get(String(r.categoryId))?.name ?? <Muted /> },
+        ],
+      },
     };
-  }, [sports, platforms, participants, sportById, platformById]);
+  }, [sports, platforms, participants, sportById, platformById, productCategories]);
 
   return (
     <div>
@@ -303,7 +390,7 @@ export default function CatalogPage() {
         title="Quản trị danh mục"
         description="Cấu hình môn thể thao, kênh phát sóng, nền tảng, loại đầu việc, vai trò và đội/VĐV. Mục đã được dùng chỉ có thể ngừng sử dụng, không xóa cứng."
       />
-      <Tabs className="mb-4" value={tab} onChange={setTab} items={TAB_ORDER.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts[t] }))} />
+      <Tabs className="mb-4" value={tab} onChange={setTab} items={tabs.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts[t] }))} />
       <CatalogTable key={tab} config={configs[tab]} />
     </div>
   );

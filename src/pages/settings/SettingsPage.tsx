@@ -21,6 +21,7 @@ import {
   usePrefs,
 } from '@/features/reminders';
 import { SheetAliasesCard } from './SheetAliasesCard';
+import { RetentionCard } from './RetentionCard';
 import { DEFAULT_SHIFT_MINUTES, MAX_SLOTS, normalizeSlots, validateNewsletterSettings, type NewsletterSettingsForm } from './lib/newsletterSettings';
 import { buildBackup, parseBackup, restoreBackup, type ParsedBackup } from './lib/backup';
 
@@ -588,6 +589,8 @@ function DataTab() {
           )}
         </CardBody>
       </Card>
+
+      <RetentionCard />
 
       {isSupabaseMode && isAdmin ? (
         <Card>

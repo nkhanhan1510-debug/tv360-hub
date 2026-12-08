@@ -31,6 +31,7 @@ export function SyncNowButton() {
         <span aria-label="Xem trước">
           Xem trước: {s.preview.created} tạo · {s.preview.updated} cập nhật · {s.preview.missing} mất · {s.preview.hot} HOT
           {s.preview.newCompetitions.length > 0 && ` · giải mới: ${s.preview.newCompetitions.join(', ')}`}
+          {s.preview.skippedOld > 0 && ` · Bỏ qua ${s.preview.skippedOld} trận cũ hơn ${s.preview.cutoff.split('-').reverse().join('/')} (đã hết hạn lưu trữ)`}
         </span>
       )}
       {pending > 0 && (

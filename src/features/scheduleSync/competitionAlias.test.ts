@@ -96,7 +96,8 @@ describe('alias resolution + apply', () => {
 describe('previewScheduleSync (dry run)', () => {
   beforeEach(load);
   it('returns counts and new competitions without writing matches/competitions', async () => {
-    const csv = 'STT,Giải đấu,Trận,Ngày,Thời gian\n1,Giải Hoàn Toàn Mới,A vs B,1/3/2026,19:00\n';
+    const d = new Date();
+    const csv = `STT,Giải đấu,Trận,Ngày,Thời gian\n1,Giải Hoàn Toàn Mới,A vs B,${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()},19:00\n`;
     const fetchImpl = vi.fn().mockResolvedValue({ ok: true, text: async () => csv });
     const matchesBefore = db.list('matches').length;
     const compsBefore = db.list('competitions').length;

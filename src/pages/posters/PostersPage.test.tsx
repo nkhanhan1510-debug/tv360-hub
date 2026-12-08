@@ -84,4 +84,10 @@ describe('PostersPage', () => {
     expect(section.querySelector('button')).toBeNull();
     expect(section.querySelector('input')).toBeNull();
   });
+
+  it('?id= opens that poster form', async () => {
+    const beta = data.db.list('posters').find((x) => x.title === 'Poster Beta')!;
+    await mount('manager', `/posters?id=${beta.id}`);
+    expect((screen.getByDisplayValue('Poster Beta') as HTMLInputElement).value).toBe('Poster Beta');
+  });
 });

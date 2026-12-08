@@ -7,7 +7,9 @@ import { indexMergeCandidates } from '@/features/scheduleSync';
 import { Badge, EmptyState, Table, TBody, TD, TH, THead, Tooltip, TR } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { addDaysStr, formatVN, localDateStr, nightLabel, weekdayVN, weekDays, weekStart } from '@/lib/time';
-import type { ID, Match } from '@/types';
+import { AdBadges, AdBrandPicker, ExclusiveBadge, setBrands } from '@/features/ads';
+import type { AdBrand, ID, Match } from '@/types';
+import { AdLinkModal } from './AdLinkModal';
 import { MATCH_STATUS_LABEL } from '@/types';
 import { addMonths, monthStartStr, type DateScope } from '../lib/filters';
 import { HotBadge } from './HotBadge';
@@ -20,6 +22,8 @@ export interface ViewProps {
   meta: Map<ID, MatchMeta>;
   lookups: SheetLookups;
   onOpen: (m: Match) => void;
+  /** ad brands per match (optional) */
+  adsByMatch?: Map<ID, AdBrand[]>;
 }
 
 /** HOT first, then by start time. */
@@ -64,6 +68,10 @@ export interface TableViewProps extends ViewProps {
   onQuickEdit: (m: Match, patch: { time?: string; channelIds?: ID[] }) => void;
   /** can assign staff inline (admin/manager); viewers get read-only cells */
   canAssign?: boolean;
+  /** all ad brands (for the picker) */
+  adBrands?: AdBrand[];
+  /** manager/admin: edit brands + add TVC links */
+  canManageAds?: boolean;
   /** fixed clock for status derivation (tests) */
   now?: number;
 }
@@ -79,7 +87,8 @@ function sheetHint(m: Match): string {
   return [...new Set(vals)].join(' · ');
 }
 
-export function MatchTableView({ matches, meta, lookups, onOpen, selected, onToggle, onToggleAll, canEdit, onQuickEdit, canAssign = false }: TableViewProps) {
+export function MatchTableView({ matches, meta, lookups, onOpen, selected, onToggle, onToggleAll, canEdit, onQuickEdit, canAssign = false, adsByMatch, adBrands = [], canManageAds = false }: TableViewProps) {
+  const [linkBrand, setLinkBrand] = useState<AdBrand | null>(null);
   const roleRows = useCollection('assignmentRoles');
   const staffRows = useCollection('staff');
   const allMatches = useCollection('matches');
@@ -95,7 +104,8 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
   if (!matches.length) return <EmptyState title="Không có trận nào" description="Thử đổi bộ lọc hoặc khoảng thời gian." />;
 
   return (
-    <Table wrapperClassName="max-h-[70vh] overflow-y-auto">
+    <>
+      <Table wrapperClassName="max-h-[70vh] overflow-y-auto">
       <THead>
         <TR>
           <TH className="w-8">
@@ -115,6 +125,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
           <TH>Giờ</TH>
           <TH>Phụ trách</TH>
           <TH>Kênh</TH>
+          <TH>Quảng cáo</TH>
           {hlRoles.map((r) => (
             <TH key={r.code}>{r.role?.name ?? r.name}</TH>
           ))}
@@ -167,6 +178,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                   {m.title}
                 </button>
                 {hot && <HotBadge className="ml-1.5" />}
+                {m.isExclusive && <ExclusiveBadge className="ml-1.5" />}
                 {hot && missing.length > 0 && (
                   <span role="alert" className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] font-medium text-danger">
                     <AlertTriangle size={11} /> Thiếu người phụ trách chính
@@ -232,6 +244,16 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                   </button>
                 )}
               </TD>
+              <TD className="min-w-[160px]">
+                {canManageAds ? (
+                  <AdBrandPicker
+                    brands={adBrands}
+                    value={(adsByMatch?.get(m.id) ?? []).map((b) => b.id)}
+                    onChange={(ids) => setBrands('match', m.id, ids)}
+                  />
+                ) : null}
+                <AdBadges brands={adsByMatch?.get(m.id) ?? []} canEdit={canManageAds} onAddLink={setLinkBrand} />
+              </TD>
               {hlRoles.map((r) => (
                 <TD key={r.code}>
                   {r.role ? (
@@ -252,17 +274,20 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
           );
         })}
       </TBody>
-    </Table>
+      </Table>
+      <AdLinkModal brand={linkBrand} onClose={() => setLinkBrand(null)} />
+    </>
   );
 }
 
 // ---------- Match card (week / month / agenda) ----------
-function MatchCard({ m, meta, lookups, onOpen, compact }: { m: Match; meta: MatchMeta; lookups: SheetLookups; onOpen: (m: Match) => void; compact?: boolean }) {
+function MatchCard({ m, meta, lookups, onOpen, compact, brands }: { m: Match; meta: MatchMeta; lookups: SheetLookups; onOpen: (m: Match) => void; compact?: boolean; brands?: AdBrand[] }) {
   const comp = lookups.competitions.get(m.competitionId);
   const night = nightLabel(m.startAt);
   const color = comp?.primaryColor ?? '#9CA3AF';
   const hot = isHot(m);
   return (
+    <div>
     <button
       onClick={() => onOpen(m)}
       className={cn(
@@ -294,6 +319,7 @@ function MatchCard({ m, meta, lookups, onOpen, compact }: { m: Match; meta: Matc
             <HotBadge className="mr-1" />
           ))}
         {m.title}
+        {m.isExclusive && <ExclusiveBadge className="ml-1" />}
       </div>
       <div className="mt-0.5 flex items-center gap-1">
         {meta.staffIds.length ? (
@@ -304,11 +330,13 @@ function MatchCard({ m, meta, lookups, onOpen, compact }: { m: Match; meta: Matc
         {!compact && m.channelIds[0] && <span className="ml-auto truncate text-[10px] text-fg-muted">{lookups.channels.get(m.channelIds[0])?.name}</span>}
       </div>
     </button>
+    {!!brands?.length && <AdBadges brands={brands} className="mt-0.5" />}
+    </div>
   );
 }
 
 // ---------- Week view ----------
-export function MatchWeekView({ matches, meta, lookups, onOpen, weekStart: ws }: ViewProps & { weekStart: string }) {
+export function MatchWeekView({ matches, meta, lookups, onOpen, adsByMatch, weekStart: ws }: ViewProps & { weekStart: string }) {
   const days = weekDays(ws);
   const today = localDateStr(new Date());
   const byDay = useMemo(() => {
@@ -331,7 +359,7 @@ export function MatchWeekView({ matches, meta, lookups, onOpen, weekStart: ws }:
             </div>
             <div className="space-y-1.5">
               {list.map((m) => (
-                <MatchCard key={m.id} m={m} meta={metaOf(meta, m.id)} lookups={lookups} onOpen={onOpen} compact />
+                <MatchCard key={m.id} m={m} meta={metaOf(meta, m.id)} lookups={lookups} onOpen={onOpen} compact brands={adsByMatch?.get(m.id)} />
               ))}
               {!list.length && <div className="px-1 text-[11px] text-fg-muted">—</div>}
             </div>
@@ -343,7 +371,7 @@ export function MatchWeekView({ matches, meta, lookups, onOpen, weekStart: ws }:
 }
 
 // ---------- Month view ----------
-export function MatchMonthView({ matches, meta, lookups, onOpen, month }: ViewProps & { month: string }) {
+export function MatchMonthView({ matches, meta, lookups, onOpen, adsByMatch, month }: ViewProps & { month: string }) {
   const first = monthStartStr(month);
   const start = weekStart(first);
   const nextMonth = monthStartStr(addMonths(month, 1));
@@ -381,7 +409,7 @@ export function MatchMonthView({ matches, meta, lookups, onOpen, month }: ViewPr
               <div className={cn('mb-1 text-right text-[11px] tabular-nums', d === today ? 'font-bold text-primary' : 'text-fg-muted')}>{formatVN(d + 'T12:00:00+07:00', 'd/M')}</div>
               <div className="space-y-1">
                 {list.slice(0, 3).map((m) => (
-                  <MatchCard key={m.id} m={m} meta={metaOf(meta, m.id)} lookups={lookups} onOpen={onOpen} compact />
+                  <MatchCard key={m.id} m={m} meta={metaOf(meta, m.id)} lookups={lookups} onOpen={onOpen} compact brands={adsByMatch?.get(m.id)} />
                 ))}
                 {list.length > 3 && <div className="px-1 text-[10px] text-fg-muted">+{list.length - 3} trận khác</div>}
               </div>
@@ -394,7 +422,7 @@ export function MatchMonthView({ matches, meta, lookups, onOpen, month }: ViewPr
 }
 
 // ---------- Agenda view ----------
-export function MatchAgendaView({ matches, meta, lookups, onOpen }: ViewProps) {
+export function MatchAgendaView({ matches, meta, lookups, onOpen, adsByMatch }: ViewProps) {
   const groups = useMemo(() => {
     const map = new Map<string, Match[]>();
     for (const m of [...matches].sort((a, b) => a.startAt.localeCompare(b.startAt))) {
@@ -420,7 +448,7 @@ export function MatchAgendaView({ matches, meta, lookups, onOpen }: ViewProps) {
           </div>
           <div className="space-y-1.5">
             {list.map((m) => (
-              <MatchCard key={m.id} m={m} meta={metaOf(meta, m.id)} lookups={lookups} onOpen={onOpen} />
+              <MatchCard key={m.id} m={m} meta={metaOf(meta, m.id)} lookups={lookups} onOpen={onOpen} brands={adsByMatch?.get(m.id)} />
             ))}
           </div>
         </div>

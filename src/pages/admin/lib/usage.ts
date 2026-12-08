@@ -1,7 +1,7 @@
 import type { CollectionName, EntityMap, ID } from '@/types';
 
 /** Collections managed on the catalog page. */
-export type CatalogCollection = 'sports' | 'broadcastChannels' | 'socialPlatforms' | 'taskTypes' | 'assignmentRoles' | 'participants' | 'posterTypes' | 'newsletterTypes';
+export type CatalogCollection = 'sports' | 'broadcastChannels' | 'socialPlatforms' | 'taskTypes' | 'assignmentRoles' | 'participants' | 'posterTypes' | 'newsletterTypes' | 'adBrands' | 'productCategories' | 'slotCategoryMap';
 
 type Lister = <C extends CollectionName>(c: C) => EntityMap[C][];
 
@@ -49,6 +49,16 @@ export function catalogUsage(c: CatalogCollection | 'staff', id: ID, list: Liste
     case 'newsletterTypes':
       add('bản tin', list('newsletters').filter((x) => x.typeId === id).length);
       break;
+    case 'adBrands':
+      add('trận', list('matchAdBrands').filter((x) => x.brandId === id).length);
+      add('bản tin', list('newsletterAdBrands').filter((x) => x.brandId === id).length);
+      break;
+    case 'productCategories':
+      add('link sản phẩm', list('contentLinks').filter((x) => x.categoryId === id).length);
+      add('ô ghép hạng mục', list('slotCategoryMap').filter((x) => x.categoryId === id).length);
+      break;
+    case 'slotCategoryMap':
+      break;
     case 'staff':
       add('phân công', list('assignments').filter((x) => x.staffId === id).length);
       add('đầu việc', list('tasks').filter((x) => x.assigneeId === id).length);
@@ -90,4 +100,6 @@ export function deadlineLabel(anchor: 'start' | 'end', offsetMin: number): strin
 }
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** TVC links must be https. */
+export const isHttpsUrl = (s: string) => /^https:\/\/[^\s]+$/i.test(s.trim());
 export const isUrl = (s: string) => /^https?:\/\/[^\s]+$/i.test(s.trim());

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { useAuth } from '@/auth';
+import { isManagerRole, useAuth } from '@/auth';
+import { useSearchParams } from 'react-router-dom';
 import { Badge, Button, Checkbox, useToast } from '@/components/ui';
 import { useCollection, useSettings } from '@/data';
 import { ensureDays, NEWSLETTER_TASK_KINDS, newsletterInterval } from '@/features/newsletters';
@@ -8,6 +9,7 @@ import { checkStaffSlot } from '@/lib/conflicts';
 import { cn } from '@/lib/cn';
 import { formatVN, fromLocalInput, weekDays } from '@/lib/time';
 import type { DateStr, Newsletter, NewsletterTask, NewsletterTaskKind } from '@/types';
+import { AdBadges, AdBrandPicker, brandsFor, setBrands } from '@/features/ads';
 import { assignedCount, byTime, canEditNewsletters, setTaskStaff, STAFF_NONE_LABEL, TASK_LABEL } from '../lib';
 
 interface Props {
@@ -38,6 +40,21 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
   const matches = useCollection('matches');
   const assignments = useCollection('assignments');
   const shiftMinutes = settings.newsletter?.shiftMinutes;
+  const adBrands = useCollection('adBrands');
+  const nlAds = useCollection('newsletterAdBrands');
+  const [params, setParams] = useSearchParams();
+  const adFilter = params.get('ad') ?? '';
+  const canEditAds = isManagerRole(role);
+  const setAdFilter = (v: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (v) next.set('ad', v);
+        else next.delete('ad');
+        return next;
+      },
+      { replace: true },
+    );
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkKind, setBulkKind] = useState<NewsletterTaskKind>('script');
   const [bulkStaff, setBulkStaff] = useState('');
@@ -56,8 +73,15 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
   const options = useMemo(() => staff.filter((s) => s.status !== 'left'), [staff]);
   const rows = useMemo(() => {
     const set = new Set(days);
-    return newsletters.filter((n) => set.has(n.date)).sort(byTime);
-  }, [newsletters, days]);
+    return newsletters
+      .filter((n) => set.has(n.date))
+      .filter((n) => {
+        if (!adFilter) return true;
+        const mine = brandsFor('newsletter', n.id, nlAds, adBrands);
+        return adFilter === 'any' ? mine.length > 0 : mine.some((b) => b.id === adFilter);
+      })
+      .sort(byTime);
+  }, [newsletters, days, adFilter, nlAds, adBrands]);
   const rowIds = useMemo(() => new Set(rows.map((r) => r.id)), [rows]);
   const selectedIds = useMemo(() => [...selected].filter((id) => rowIds.has(id)), [selected, rowIds]);
   useEffect(() => {
@@ -158,6 +182,20 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
       {emptyDays > 0 && !canCreate && (
         <p className="text-xs text-fg-muted">Có {emptyDays} ngày trong tuần chưa có bản tin (chỉ người có quyền chỉnh sửa mới tạo được).</p>
       )}
+      <div className="flex items-center gap-2 text-xs">
+        <label htmlFor="ad-filter" className="text-fg-muted">
+          Quảng cáo
+        </label>
+        <select id="ad-filter" aria-label="Lọc quảng cáo" className="field h-8 w-48 text-xs" value={adFilter} onChange={(e) => setAdFilter(e.target.value)}>
+          <option value="">Tất cả</option>
+          <option value="any">Có quảng cáo</option>
+          {adBrands.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+      </div>
       {canEdit && selectedIds.length > 0 && (
         <div data-testid="bulk-bar" className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2 text-sm">
           <b>Đã chọn {selectedIds.length} bản tin</b>
@@ -196,7 +234,7 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
                     <input type="checkbox" aria-label="Chọn tất cả" checked={allChecked} onChange={toggleAll} />
                   </th>
                 )}
-                {['Ngày', 'Thứ', 'Giờ', 'Loại bản tin', 'Tiêu đề', 'Trạng thái', 'Phụ trách'].map((h) => (
+                {['Ngày', 'Thứ', 'Giờ', 'Loại bản tin', 'Tiêu đề', 'Trạng thái', 'Quảng cáo', 'Phụ trách'].map((h) => (
                   <th key={h} scope="col" className="px-2 py-2">{h}</th>
                 ))}
                 {NEWSLETTER_TASK_KINDS.map((k) => (
@@ -229,6 +267,13 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
                     </td>
                     <td className="px-2 py-1">
                       <Badge variant={n.status === 'published' ? 'success' : 'default'}>{n.status === 'published' ? 'Đã public' : 'Nháp'}</Badge>
+                    </td>
+                    <td className="min-w-[160px] px-2 py-1">
+                      {canEditAds ? (
+                        <AdBrandPicker brands={adBrands} value={brandsFor('newsletter', n.id, nlAds, adBrands).map((b) => b.id)} onChange={(ids) => setBrands('newsletter', n.id, ids)} />
+                      ) : (
+                        <AdBadges brands={brandsFor('newsletter', n.id, nlAds, adBrands)} />
+                      )}
                     </td>
                     <td className="px-2 py-1">
                       <OwnerBadge count={assignedCount(tasksByNl.get(n.id))} published={n.status === 'published'} />

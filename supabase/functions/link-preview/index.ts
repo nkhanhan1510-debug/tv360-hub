@@ -8,9 +8,10 @@ import {
   capError,
   readBodyCapped,
   resolveAllowedOrigin,
+  mergeAutoFields,
   sanitizeTitle,
 } from './helpers.ts';
-import { downloadImage, resolveThumbnail } from './providers.ts';
+import { downloadImage, isManualOnlyHost, resolveThumbnail } from './providers.ts';
 import { PreviewError } from './ssrf.ts';
 
 type AdminClient = ReturnType<typeof createClient>;
@@ -111,16 +112,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const { data: link } = await admin
     .from('content_links')
-    .select('id, url, thumb_source')
+    .select('id, url, thumb_source, title, published_at, duration_sec, thumbnail_url, auto_fields')
     .eq('id', linkId)
     .maybeSingle();
   if (!link) return json(req, 404, { error: 'not_found' });
   if (link.thumb_source === 'manual') return json(req, 200, { ok: true, skipped: 'manual' });
 
+  // Facebook / Instagram / Threads: filled in manually � no network fetch, no thumbnail.
+  let linkHost = '';
+  try {
+    linkHost = new URL(link.url as string).hostname;
+  } catch {
+    /* handled below by the provider */
+  }
+  if (linkHost && isManualOnlyHost(linkHost)) {
+    await admin.from('content_links').update({ fetch_error: null }).eq('id', linkId);
+    return json(req, 200, { ok: true, manualOnly: true });
+  }
+
   try {
     const meta = await resolveThumbnail(link.url as string, {
       allowGeneric: ALLOW_GENERIC,
-      metaToken: Deno.env.get('META_OEMBED_TOKEN') || undefined,
+      youtubeApiKey: Deno.env.get('YOUTUBE_API_KEY') || undefined,
     });
     if (!meta.imageUrl) throw new PreviewError('no_image');
     const img = await downloadImage(meta.imageUrl, ALLOW_GENERIC);
@@ -131,7 +144,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
       upsert: true,
     });
     if (up.error) throw new PreviewError('upload_failed');
-    // Best effort: drop stale other-extension variants of this link's thumbnail.
+
+    const publicUrl = `${admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
+    const title = sanitizeTitle(meta.title);
+    const merged = mergeAutoFields(
+      {
+        title: link.title as string | null,
+        published_at: link.published_at as string | null,
+        duration_sec: link.duration_sec as number | null,
+        thumbnail_url: link.thumbnail_url as string | null,
+        auto_fields: link.auto_fields as string[] | null,
+      },
+      {
+        title,
+        published_at: meta.publishedAt ?? null,
+        duration_sec: meta.durationSec ?? null,
+        thumbnail_url: publicUrl,
+      },
+    );
+    const patch: Record<string, unknown> = {
+      ...merged.patch,
+      auto_fields: merged.autoFields,
+      fetched_at: new Date().toISOString(),
+      fetch_error: null,
+    };
+    // Not manual (checked above): always point the row at the freshly stored copy, including rows
+    // saved before 0012 whose auto_fields is empty.
+    patch.thumbnail_url = publicUrl;
+    patch.thumb_source = 'auto';
+    const { error } = await admin
+      .from('content_links')
+      .update(patch)
+      .eq('id', linkId)
+      .or('thumb_source.is.null,thumb_source.neq.manual');
+    if (error) throw new PreviewError('db_update_failed');
+    // Best effort, only after the row points at `path`: drop other-extension variants of this link's thumbnail.
     try {
       const { data: files } = await admin.storage.from(BUCKET).list('', { search: linkId, limit: 20 });
       const stale = (files ?? []).map((f) => f.name).filter((n) => n.startsWith(`${linkId}.`) && n !== path);
@@ -139,23 +186,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     } catch {
       /* ignore */
     }
-
-    const publicUrl = `${admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
-    const patch: Record<string, unknown> = {
-      thumbnail_url: publicUrl,
-      fetched_at: new Date().toISOString(),
-      fetch_error: null,
-      thumb_source: 'auto',
-    };
-    const title = sanitizeTitle(meta.title);
-    if (title) patch.title = title;
-    const { error } = await admin
-      .from('content_links')
-      .update(patch)
-      .eq('id', linkId)
-      .or('thumb_source.is.null,thumb_source.neq.manual');
-    if (error) throw new PreviewError('db_update_failed');
-    return json(req, 200, { ok: true, thumbnailUrl: publicUrl, title });
+    return json(req, 200, {
+      ok: true,
+      thumbnailUrl: publicUrl,
+      title: (patch.title as string | undefined) ?? (link.title as string | null),
+      publishedAt: (patch.published_at as string | undefined) ?? (link.published_at as string | null),
+      durationSec: (patch.duration_sec as number | undefined) ?? (link.duration_sec as number | null),
+      autoFields: merged.autoFields,
+    });
   } catch (e) {
     const code = e instanceof PreviewError ? e.code : 'internal_error';
     if (!(e instanceof PreviewError)) console.error('link-preview failed', e);

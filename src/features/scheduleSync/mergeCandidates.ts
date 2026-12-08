@@ -7,6 +7,10 @@ export const MERGE_MIN_SIMILARITY = 0.8;
 export const MERGE_MAX_DAYS = 1;
 const DAY_MS = 86_400_000;
 
+/** A link's identity within its owner: slot + seq (seq defaults to 1). */
+const linkKey = (l: { slot: string; seq?: number }): string => `${l.slot}#${l.seq ?? 1}`;
+const linkLabel = (l: { slot: string; seq?: number }): string => ((l.seq ?? 1) > 1 ? linkKey(l) : l.slot);
+
 const normTitle = (s: string): string => norm(s).replace(/[^a-z0-9]+/g, ' ').trim();
 
 function levenshtein(a: string, b: string): number {
@@ -98,12 +102,12 @@ export function mergeMatches(fromId: ID, intoId: ID): MergeResult {
     movedAssignments++;
   }
 
-  const targetSlots = new Set(db.list('contentLinks').filter((l) => l.ownerType === 'match' && l.ownerId === intoId).map((l) => l.slot));
+  const targetSlots = new Set(db.list('contentLinks').filter((l) => l.ownerType === 'match' && l.ownerId === intoId).map(linkKey));
   let movedLinks = 0;
   const linkConflicts: string[] = [];
   for (const l of db.list('contentLinks').filter((x) => x.ownerType === 'match' && x.ownerId === fromId)) {
-    if (targetSlots.has(l.slot)) {
-      linkConflicts.push(l.slot);
+    if (targetSlots.has(linkKey(l))) {
+      linkConflicts.push(linkLabel(l));
       continue;
     }
     db.update('contentLinks', l.id, { ownerId: intoId }, opts);

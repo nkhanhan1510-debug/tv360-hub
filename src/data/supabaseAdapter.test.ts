@@ -10,6 +10,16 @@ describe('supabaseAdapter row mapping', () => {
     expect(r.deadlineAt).toBeNull();
     expect(r.title).toBe('2026-01-01'); // non-At keys untouched
   });
+  it('keeps plain YYYY-MM-DD dates unchanged even for *At keys', () => {
+    expect(normalizeRow({ publishedAt: '2026-12-08' }).publishedAt).toBe('2026-12-08');
+  });
+  it('maps phase 6 collections to snake_case tables', () => {
+    expect(tableOf('adBrands')).toBe('ad_brands');
+    expect(tableOf('matchAdBrands')).toBe('match_ad_brands');
+    expect(tableOf('newsletterAdBrands')).toBe('newsletter_ad_brands');
+    expect(tableOf('productCategories')).toBe('product_categories');
+    expect(tableOf('slotCategoryMap')).toBe('slot_category_map');
+  });
   it("converts '' id-like fields to null before writes", () => {
     const r = prepareRow({ stageId: '', seasonId: 'abc', note: '', competitionId: '' });
     expect(r).toEqual({ stageId: null, seasonId: 'abc', note: '', competitionId: null });

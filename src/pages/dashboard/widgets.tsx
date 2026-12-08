@@ -1,3 +1,4 @@
+import { MatchAdMarks } from '@/pages/board/MatchAdMarks';
 import { Link } from 'react-router-dom';
 import { Flame, Moon, Radio } from 'lucide-react';
 import { Badge, EmptyState, Tooltip } from '@/components/ui';
@@ -56,6 +57,7 @@ export function MatchRow({
           {match.priority !== 'normal' && <StatusBadge kind="priority" status={match.priority} />}
         </div>
         <div className="mt-0.5 truncate text-sm font-medium">{match.title}</div>
+        <MatchAdMarks match={match} className="mt-0.5" />
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {staffIds.map((id) => (
@@ -93,6 +95,7 @@ export function HotMatchList({ items, competitions }: { items: HotItem[]; compet
               </div>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">{match.title}</div>
+                <MatchAdMarks match={match} className="mt-0.5" />
                 <div className="mt-0.5 flex flex-wrap items-center gap-1">
                   <Badge variant="outline">{HIGHLIGHT_STATUS_LABEL[status]}</Badge>
                   {missing.map((code) => (

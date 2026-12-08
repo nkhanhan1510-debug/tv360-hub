@@ -13,8 +13,8 @@ export const MATCH_LINK_SLOT_LABEL: Record<MatchLinkSlot, string> = {
 };
 
 /** Slots in display order with labels. */
-export const MATCH_LINK_SLOT_LIST: ReadonlyArray<{ slot: MatchLinkSlot; label: string }> = MATCH_LINK_SLOTS.map(
-  (slot) => ({ slot, label: MATCH_LINK_SLOT_LABEL[slot] }),
+export const MATCH_LINK_SLOT_LIST: ReadonlyArray<{ slot: MatchLinkSlot; label: string; multi?: boolean }> = MATCH_LINK_SLOTS.map(
+  (slot) => ({ slot, label: MATCH_LINK_SLOT_LABEL[slot], ...(slot.startsWith('km_') ? { multi: true } : {}) }),
 );
 
 const HOSTS: ReadonlyArray<[ContentLinkPlatform, readonly string[]]> = [

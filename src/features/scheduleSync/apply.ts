@@ -96,6 +96,7 @@ function matchFromRow(r: ParsedScheduleRow, aliases: Record<string, ID> | undefi
     syncKey: r.syncKey,
     sheetRow: r.sheetRow,
     sheetHot: r.hot,
+    isExclusive: r.exclusive ?? false,
     priorityOverride: null,
     sheetMeta: sheetMetaOf(r),
     sheetMissingAt: null,

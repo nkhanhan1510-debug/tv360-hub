@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import { Badge, Button, Input, Select, useConfirm } from '@/components/ui';
+import { isManagerRole } from '@/auth';
 import { db, useCollection } from '@/data';
 import { isReadyToPublish, newsletterProgress } from '@/features/newsletters';
 import { formatVN } from '@/lib/time';
 import type { ContentLink, Newsletter, SystemRole } from '@/types';
 import { LinksPanel, ownerKey } from '../../matches/components/LinksPanel';
 import { canPublishNewsletter, NEWSLETTER_LINK_SLOTS } from '../lib';
+import { NewsletterAds } from './NewsletterAds';
 import { ClipList } from './ClipList';
 import { WorkItems } from './WorkItems';
 
@@ -47,6 +49,7 @@ export function NewsletterCard({ newsletter: n, role, currentStaffId, canEdit, l
 
   return (
     <article data-testid="newsletter-card" className="space-y-3 rounded-lg border border-border bg-surface p-3">
+      <NewsletterAds newsletterId={n.id} canEdit={canEdit && isManagerRole(role)} />
       <header className="flex flex-wrap items-center gap-2">
         <Input
           type="time"

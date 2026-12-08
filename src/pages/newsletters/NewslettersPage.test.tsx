@@ -165,7 +165,7 @@ describe('NewslettersPage', () => {
     it('producer sees no selects or checkboxes', async () => {
       await mount('producer', WEEK);
       expect(rowsOf().length).toBeGreaterThan(0);
-      expect(screen.queryAllByRole('combobox')).toHaveLength(0);
+      expect(screen.queryAllByRole('combobox').filter((c) => c.getAttribute('aria-label') !== 'Lọc quảng cáo')).toHaveLength(0);
       expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     });
   });

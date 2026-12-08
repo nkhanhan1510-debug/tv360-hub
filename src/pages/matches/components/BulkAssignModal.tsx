@@ -4,7 +4,8 @@ import { ConflictBadge } from '@/components/shared';
 import { Button, Modal, Select, Table, TBody, TD, TH, THead, TR, Textarea, useToast } from '@/components/ui';
 import { db, useCollection } from '@/data';
 import { formatVN } from '@/lib/time';
-import type { Assignment, ID, Match } from '@/types';
+import { AdBrandPicker } from '@/features/ads';
+import type { AdBrand, Assignment, ID, Match } from '@/types';
 import { assignStaff, checkFor, mainRoleId } from '../lib/ops';
 
 /** Assign one staff member to many matches, previewing conflicts (incl. conflicts among the selected matches). */
@@ -215,6 +216,63 @@ export function BulkPickModal({
       ) : (
         <Select value={values[0] ?? ''} onChange={(e) => setValues(e.target.value ? [e.target.value] : [])} placeholder="— Chọn —" options={options} />
       )}
+    </Modal>
+  );
+}
+
+/** Bulk ad-brand assignment: add / replace / remove brands on the selected matches. */
+export function BulkAdsModal({
+  open,
+  onClose,
+  count,
+  brands,
+  onSubmit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  count: number;
+  brands: AdBrand[];
+  onSubmit: (ids: ID[], mode: 'add' | 'replace' | 'remove') => void;
+}) {
+  const [values, setValues] = useState<ID[]>([]);
+  const [mode, setMode] = useState<'add' | 'replace' | 'remove'>('add');
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="sm"
+      title={`Gán quảng cáo (${count} trận)`}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button
+            disabled={mode !== 'replace' && !values.length}
+            onClick={() => {
+              onSubmit(values, mode);
+              setValues([]);
+              onClose();
+            }}
+          >
+            Áp dụng
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <AdBrandPicker brands={brands} value={values} onChange={setValues} />
+        <Select
+          label="Cách áp dụng"
+          value={mode}
+          onChange={(e) => setMode(e.target.value as 'add' | 'replace' | 'remove')}
+          options={[
+            { value: 'add', label: 'Thêm vào' },
+            { value: 'replace', label: 'Thay thế' },
+            { value: 'remove', label: 'Bỏ' },
+          ]}
+        />
+      </div>
     </Modal>
   );
 }

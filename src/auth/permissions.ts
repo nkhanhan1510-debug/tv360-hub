@@ -3,6 +3,7 @@ import type { SystemRole } from '@/types';
 export type Action =
   | 'manageCatalog'
   | 'manageStaff'
+  | 'manageAdBrands'
   | 'manageCompetition'
   | 'editMatch'
   | 'assign'
@@ -16,6 +17,7 @@ export type Action =
 const MATRIX: Record<Action, SystemRole[]> = {
   manageCatalog: ['admin'],
   manageStaff: ['admin'],
+  manageAdBrands: ['admin', 'manager'],
   manageCompetition: ['admin', 'manager'],
   editMatch: ['admin', 'manager'],
   assign: ['admin', 'manager'],

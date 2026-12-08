@@ -65,11 +65,11 @@ describe('fetchPreview', () => {
     expect(invoke).toHaveBeenCalledWith('link-preview', { body: { linkId: l.id } });
   });
 
-  it('supabase mode: YouTube is client-side, no invoke', async () => {
+  it('supabase mode: YouTube also goes through the function (no client-side shortcut)', async () => {
     state.isSupabaseMode = true;
     const l = mk('https://youtu.be/dQw4w9WgXcQ');
     await fetchPreview(l);
-    expect(invoke).not.toHaveBeenCalled();
-    expect(data.db.get('contentLinks', l.id)!.thumbnailUrl).toContain('i.ytimg.com');
+    expect(invoke).toHaveBeenCalledWith('link-preview', { body: { linkId: l.id } });
+    expect(data.db.get('contentLinks', l.id)!.thumbnailUrl ?? null).toBeNull();
   });
 });

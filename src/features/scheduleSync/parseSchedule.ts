@@ -7,7 +7,7 @@ import type { GridCell, ParsedScheduleRow, ScheduleParseResult, SheetGrid, Skipp
 const DEFAULT_DURATION_MIN = 120;
 const DAY_MIN = 24 * 60;
 
-type Field = 'competition' | 'stage' | 'title' | 'date' | 'weekday' | 'start' | 'end' | 'channel';
+type Field = 'competition' | 'stage' | 'title' | 'date' | 'weekday' | 'start' | 'end' | 'channel' | 'exclusive';
 
 const toMin = (hhmm: string): number => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -31,6 +31,7 @@ function fieldFor(header: string): Field | null {
   if (n.startsWith('thoi gian ket thuc') || n === 'gio ket thuc') return 'end';
   if (n.startsWith('thoi gian bat dau') || n === 'gio bat dau' || n === 'thoi gian' || n === 'gio') return 'start';
   if (n.startsWith('kenh')) return 'channel';
+  if (n === 'doc quyen') return 'exclusive';
   return null;
 }
 
@@ -116,6 +117,11 @@ export function parseScheduleDetailed(grid: SheetGrid, opts: ParseOptions = {}):
     const f = i === 0 ? null : fieldFor(t);
     if (f && col[f] === undefined) col[f] = i;
   });
+  // no "Độc quyền" header: the header-less column right after "Quảng Cáo"
+  if (col.exclusive === undefined) {
+    const ad = headers.findIndex((t) => norm(t) === 'quang cao');
+    if (ad >= 0 && ad + 1 < headers.length && !headers[ad + 1]) col.exclusive = ad + 1;
+  }
   if (col.competition === undefined || col.title === undefined || col.date === undefined || col.start === undefined) {
     return empty;
   }
@@ -192,6 +198,7 @@ export function parseScheduleDetailed(grid: SheetGrid, opts: ParseOptions = {}):
       durationMin: durationMinutes(time, parseTimeCell(get('end'))),
       channel: get('channel') || undefined,
       hot: isHotRow(cells),
+      ...(col.exclusive !== undefined ? { exclusive: norm(cells[col.exclusive]?.text ?? '').includes('doc quyen') } : {}),
       meta,
       syncKey: makeSyncKey(competition, date, title),
     });

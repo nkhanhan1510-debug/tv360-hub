@@ -8,7 +8,9 @@ export const ALLOWED_HOSTS = [
   'instagram.com',
   'tiktok.com',
   'vm.tiktok.com',
+  'vt.tiktok.com',
   'threads.net',
+  'threads.com',
 ];
 
 /** Image CDN hosts (suffix match) allowed for thumbnail downloads when generic mode is off. */

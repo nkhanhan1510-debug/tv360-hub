@@ -188,6 +188,8 @@ export interface Match extends BaseEntity {
   sheetMissingAt?: ISODate | null;
   publishedAt?: ISODate | null;
   publishedBy?: ID | null;
+  /** exclusive-rights match (from sheet) */
+  isExclusive?: boolean;
 }
 
 export type BusyKind = 'personal' | 'leave' | 'sick' | 'other';
@@ -376,6 +378,16 @@ export interface ContentLink extends BaseEntity {
   createdBy?: ID | null;
   thumbSource?: 'auto' | 'manual' | null;
   fetchError?: string | null;
+  // ---- products (phase 6) ----
+  /** 1-based index within (owner, slot); >1 = extra key moments */
+  seq?: number;
+  durationSec?: number | null;
+  /** VN date 'YYYY-MM-DD' */
+  publishedAt?: string | null;
+  categoryId?: ID | null;
+  ownerStaffId?: ID | null;
+  /** fields auto-filled by link-preview (shown with an "auto" label) */
+  autoFields?: string[];
 }
 
 /** Link slots of a match (ContentLink.slot where ownerType = 'match'). */
@@ -488,6 +500,37 @@ export interface AppSettings extends BaseEntity {
   requireSwapApproval: boolean;
   scheduleSync?: ScheduleSyncState | null;
   newsletter?: NewsletterSettings | null;
+  /** months of data kept (default 3) */
+  retentionMonths?: number;
+}
+
+// ---------- Ads & products (phase 6) ----------
+export interface AdBrand extends BaseEntity {
+  name: string;
+  tvcUrl?: string | null;
+  note?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+}
+export interface MatchAdBrand extends BaseEntity {
+  matchId: ID;
+  brandId: ID;
+}
+export interface NewsletterAdBrand extends BaseEntity {
+  newsletterId: ID;
+  brandId: ID;
+}
+export interface ProductCategory extends BaseEntity {
+  name: string;
+  isVideo: boolean;
+  sortOrder: number;
+  isActive: boolean;
+}
+export interface SlotCategoryMap extends BaseEntity {
+  ownerType: ContentLinkOwnerType;
+  /** '' matches every slot of the owner type */
+  slotPrefix: string;
+  categoryId: ID;
 }
 
 // ---------- Conflicts (shared with lib/conflicts) ----------
@@ -538,6 +581,11 @@ export interface EntityMap {
   newsletters: Newsletter;
   newsletterTasks: NewsletterTask;
   newsletterClips: NewsletterClip;
+  adBrands: AdBrand;
+  matchAdBrands: MatchAdBrand;
+  newsletterAdBrands: NewsletterAdBrand;
+  productCategories: ProductCategory;
+  slotCategoryMap: SlotCategoryMap;
 }
 
 export type CollectionName = keyof EntityMap;
@@ -575,6 +623,11 @@ export const COLLECTIONS: CollectionName[] = [
   'newsletters',
   'newsletterTasks',
   'newsletterClips',
+  'adBrands',
+  'matchAdBrands',
+  'newsletterAdBrands',
+  'productCategories',
+  'slotCategoryMap',
 ];
 
 /** Payload for inserts: id/createdAt/updatedAt optional (auto-filled). */

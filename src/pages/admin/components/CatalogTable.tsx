@@ -25,9 +25,9 @@ import {
 } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import type { ID, NewEntity } from '@/types';
-import { catalogUsage, isUrl, moveId, uniqueKey, type CatalogCollection } from '../lib/usage';
+import { catalogUsage, isHttpsUrl, isUrl, moveId, uniqueKey, type CatalogCollection } from '../lib/usage';
 
-export type FieldType = 'text' | 'number' | 'textarea' | 'select' | 'color' | 'url' | 'multiselect' | 'image';
+export type FieldType = 'text' | 'number' | 'textarea' | 'select' | 'color' | 'url' | 'multiselect' | 'image' | 'checkbox';
 
 type Row = Record<string, unknown> & { id: ID; sortOrder?: number };
 
@@ -43,6 +43,8 @@ export interface FieldDef {
   max?: number;
   /** values must be unique (accent/case-insensitive) within the collection */
   unique?: boolean;
+  /** only https:// accepted (url fields) */
+  httpsOnly?: boolean;
   /** occupy the full row in the 2-col form grid */
   full?: boolean;
   /** custom validation; return error message */
@@ -72,6 +74,10 @@ export interface CatalogConfig {
   sortable: boolean;
   /** optional single-select filter by a field */
   filter?: { key: string; label: string; options: SelectOption[] };
+  /** managers (not only admins) may edit this catalog */
+  managerEditable?: boolean;
+  /** entity has no active flag (hide status UI) */
+  noActive?: boolean;
   /** extra description above table */
   description?: ReactNode;
 }
@@ -89,7 +95,8 @@ export function CatalogTable({ config }: { config: CatalogConfig }) {
   const isOn = (r: Row) => !!r[activeKey];
   const rows = useCollection(collection) as unknown as Row[];
   const { can } = useAuth();
-  const canEdit = can('manageCatalog');
+  const canEdit = can('manageCatalog') || (!!config.managerEditable && can('manageCompetition'));
+  const noActive = !!config.noActive;
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -140,7 +147,7 @@ export function CatalogTable({ config }: { config: CatalogConfig }) {
         title: `Không thể xóa ${singular}`,
         message: (
           <>
-            <b>{String(r.name)}</b> đang được sử dụng bởi {usage.parts.join(', ')}. Bạn có thể chuyển sang <b>Ngừng sử dụng</b> để ẩn khỏi các lựa
+            <b>{String(r.name ?? singular)}</b> đang được sử dụng bởi {usage.parts.join(', ')}. Bạn có thể chuyển sang <b>Ngừng sử dụng</b> để ẩn khỏi các lựa
             chọn mới mà vẫn giữ dữ liệu cũ.
           </>
         ),
@@ -151,13 +158,13 @@ export function CatalogTable({ config }: { config: CatalogConfig }) {
     }
     const ok = await confirm({
       title: `Xóa ${singular}?`,
-      message: `"${String(r.name)}" chưa được sử dụng ở đâu. Thao tác này không thể hoàn tác.`,
+      message: `"${String(r.name ?? singular)}" chưa được sử dụng ở đâu. Thao tác này không thể hoàn tác.`,
       danger: true,
       confirmText: 'Xóa vĩnh viễn',
     });
     if (!ok) return;
     db.remove(collection, r.id);
-    toast.success(`Đã xóa "${String(r.name)}"`);
+    toast.success(`Đã xóa "${String(r.name ?? singular)}"`);
   };
 
   return (
@@ -181,7 +188,7 @@ export function CatalogTable({ config }: { config: CatalogConfig }) {
             placeholder={`Tất cả ${config.filter.label.toLowerCase()}`}
           />
         )}
-        <Select value={status} onChange={(e) => setStatus(e.target.value)} options={STATUS_OPTIONS} />
+        {!noActive && <Select value={status} onChange={(e) => setStatus(e.target.value)} options={STATUS_OPTIONS} />}
       </FilterBar>
 
       {visible.length === 0 ? (
@@ -199,7 +206,7 @@ export function CatalogTable({ config }: { config: CatalogConfig }) {
                   {c.label}
                 </TH>
               ))}
-              <TH className="w-32">Trạng thái</TH>
+              {!noActive && <TH className="w-32">Trạng thái</TH>}
               {canEdit && <TH className="w-24 text-right">Thao tác</TH>}
             </TR>
           </THead>
@@ -239,7 +246,7 @@ export function CatalogTable({ config }: { config: CatalogConfig }) {
                       {c.render(r)}
                     </TD>
                   ))}
-                  <TD>{isOn(r) ? <Badge variant="success" dot>Đang sử dụng</Badge> : <Badge variant="outline">Ngừng sử dụng</Badge>}</TD>
+                  {!noActive && <TD>{isOn(r) ? <Badge variant="success" dot>Đang sử dụng</Badge> : <Badge variant="outline">Ngừng sử dụng</Badge>}</TD>}
                   {canEdit && (
                     <TD className="text-right">
                       <div className="flex items-center justify-end gap-1">
@@ -253,10 +260,14 @@ export function CatalogTable({ config }: { config: CatalogConfig }) {
                             </Button>
                           }
                           items={[
-                            isOn(r)
-                              ? { label: 'Ngừng sử dụng', icon: <Ban size={14} />, onClick: () => toggle(r) }
-                              : { label: 'Kích hoạt lại', icon: <CheckCircle2 size={14} />, onClick: () => toggle(r) },
-                            'divider',
+                            ...(noActive
+                              ? []
+                              : [
+                                  isOn(r)
+                                    ? { label: 'Ngừng sử dụng', icon: <Ban size={14} />, onClick: () => toggle(r) }
+                                    : { label: 'Kích hoạt lại', icon: <CheckCircle2 size={14} />, onClick: () => toggle(r) },
+                                  'divider' as const,
+                                ]),
                             { label: 'Xóa', icon: <Trash2 size={14} />, danger: true, onClick: () => void remove(r) },
                           ]}
                         />
@@ -305,7 +316,7 @@ function CatalogForm({
   onClose: () => void;
   onSaved: (name: string, isNew: boolean) => void;
 }) {
-  const [draft, setDraft] = useState<Record<string, unknown>>(() => (row ? { ...row } : { ...config.defaults(), [config.activeKey ?? 'isActive']: true }));
+  const [draft, setDraft] = useState<Record<string, unknown>>(() => (row ? { ...row } : config.noActive ? config.defaults() : { ...config.defaults(), [config.activeKey ?? 'isActive']: true }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: string, v: unknown) => {
     setDraft((d) => ({ ...d, [k]: v }));
@@ -328,6 +339,7 @@ function CatalogForm({
         else if (f.max !== undefined && n > f.max) errs[f.key] = `Tối đa ${f.max}`;
       }
       if ((f.type === 'url' || f.type === 'image') && !empty && !isUrl(String(v))) errs[f.key] = 'URL không hợp lệ (cần bắt đầu bằng http:// hoặc https://)';
+      if (f.type === 'url' && f.httpsOnly && !empty && !isHttpsUrl(String(v))) errs[f.key] = 'Link TVC phải bắt đầu bằng https://';
       if (f.type === 'color' && !empty && !/^#[0-9a-fA-F]{6}$/.test(String(v))) errs[f.key] = 'Mã màu dạng #RRGGBB';
       if (f.unique && !empty) {
         const key = uniqueKey(String(v));
@@ -348,10 +360,11 @@ function CatalogForm({
       let v = draft[f.key];
       if (typeof v === 'string') v = v.trim();
       if (f.type === 'number') v = v === '' || v === undefined || v === null ? 0 : Number(v);
+      if (f.httpsOnly && v === '') v = null;
       payload[f.key] = v;
     }
     const activeKey = config.activeKey ?? 'isActive';
-    payload[activeKey] = draft[activeKey] !== false;
+    if (!config.noActive) payload[activeKey] = draft[activeKey] !== false;
     if (row) {
       db.update(config.collection, row.id, payload as never);
     } else {
@@ -388,6 +401,7 @@ function CatalogForm({
             <FieldControl field={f} value={draft[f.key]} error={errors[f.key]} onChange={(v) => set(f.key, v)} />
           </div>
         ))}
+        {!config.noActive && (
         <div className="sm:col-span-2">
           <Checkbox
             label="Đang sử dụng"
@@ -396,6 +410,7 @@ function CatalogForm({
             onChange={(e) => set(config.activeKey ?? 'isActive', e.target.checked)}
           />
         </div>
+        )}
         <button type="submit" className="hidden" />
       </form>
     </Modal>
@@ -405,6 +420,8 @@ function CatalogForm({
 function FieldControl({ field: f, value, error, onChange }: { field: FieldDef; value: unknown; error?: string; onChange: (v: unknown) => void }) {
   const common = { label: f.label, hint: f.hint, error, required: f.required, placeholder: f.placeholder };
   switch (f.type) {
+    case 'checkbox':
+      return <Checkbox label={f.label} checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
     case 'textarea':
       return <Textarea {...common} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />;
     case 'number':

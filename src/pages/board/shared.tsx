@@ -1,3 +1,4 @@
+import { MatchAdMarks } from './MatchAdMarks';
 /**
  * UI helpers shared by Board / Busy / My pages: reactive board context, override flow, match chip.
  */
@@ -199,6 +200,7 @@ export function MatchChip({
       </div>
       <div className={cn('truncate', compact && 'hidden sm:block')}>{match.title}</div>
       {night && !compact && <div className="truncate text-[10px] text-primary">{night}</div>}
+      {!compact && <MatchAdMarks match={match} className="mt-0.5" />}
     </div>
   );
 }

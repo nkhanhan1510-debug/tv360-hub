@@ -17,11 +17,13 @@ const mapKeys = (obj: Record<string, unknown>, fn: (k: string) => string) =>
   Object.fromEntries(Object.entries(obj).map(([k, v]) => [fn(k), v === undefined ? null : v]));
 
 /** timestamptz columns come back as '2026-09-25 01:45:00+07' / '+00:00' — normalise to ISO 'Z' so string compare/sort works. */
+/** `date` columns (e.g. content_links.published_at) are plain 'YYYY-MM-DD' — never turn them into timestamps. */
+const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDateKey = (k: string) => /At$/.test(k);
 export function normalizeRow(row: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(row)) {
-    if (isDateKey(k) && typeof v === 'string' && v) {
+    if (isDateKey(k) && typeof v === 'string' && v && !PLAIN_DATE.test(v)) {
       const d = new Date(v);
       out[k] = Number.isNaN(d.getTime()) ? v : d.toISOString();
     } else out[k] = v;

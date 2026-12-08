@@ -1,3 +1,5 @@
+import { MatchAdMarks } from '@/pages/board/MatchAdMarks';
+import { NewsletterAds } from '@/pages/newsletters/components/NewsletterAds';
 import { useMemo, useState } from "react";
 import { TASKS_ENABLED } from "@/lib/features";
 import { Link, useSearchParams } from "react-router-dom";
@@ -429,6 +431,7 @@ export default function MySchedulePage() {
                         )}
                       </div>
                       <div className="font-semibold">{shift.label}</div>
+                      <NewsletterAds newsletterId={n.id} canEdit={false} />
                       <Link
                         to={`/newsletters?date=${n.date}`}
                         className="text-xs text-primary hover:underline"
@@ -497,6 +500,7 @@ export default function MySchedulePage() {
                       )}
                     </div>
                     <div className="font-semibold">{m.title}</div>
+                    <MatchAdMarks match={m} />
                     {m.channelIds.length > 0 && (
                       <div className="flex flex-wrap gap-1 text-xs text-fg-muted">
                         Kênh:{" "}

@@ -17,6 +17,8 @@ export interface ReconcileOptions {
   activeTabs?: Set<string>;
   /** syncKeys deleted on web: never recreated */
   ignoredKeys?: Iterable<string>;
+  /** 'YYYY-MM-DD': matches dated before this are never flagged missing */
+  cutoff?: string;
 }
 
 const dayDiff = (a: string, b: string): number => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
@@ -40,6 +42,7 @@ function diffPatch(m: Match, r: ParsedScheduleRow, hotKnown: boolean): Partial<M
   if (m.durationMin !== r.durationMin) p.durationMin = r.durationMin;
   if (m.syncKey !== r.syncKey) p.syncKey = r.syncKey;
   if (m.sheetRow !== r.sheetRow) p.sheetRow = r.sheetRow;
+  if (r.exclusive !== undefined && !!m.isExclusive !== r.exclusive) p.isExclusive = r.exclusive;
   if (hotKnown && !!m.sheetHot !== r.hot) p.sheetHot = r.hot;
   if (!sameJson(m.sheetMeta, sheetMetaOf(r))) p.sheetMeta = sheetMetaOf(r);
   return p;
@@ -115,7 +118,7 @@ export function reconcile(matches: Match[], competitions: Competition[], rows: P
   };
   // an empty read (outage / header change) must not flag everything missing
   const missing = uniq.length
-    ? matches.filter((m) => m.source === 'sheet' && m.syncKey && !claimed.has(m.id) && !m.sheetMissingAt && inActiveTab(m)).map((m) => m.id)
+    ? matches.filter((m) => m.source === 'sheet' && m.syncKey && !(opts.cutoff && localDateStr(m.startAt) < opts.cutoff) && !claimed.has(m.id) && !m.sheetMissingAt && inActiveTab(m)).map((m) => m.id)
     : [];
 
   return { creates, updates, missing, restored, unchanged, duplicates };

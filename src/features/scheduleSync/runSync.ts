@@ -1,4 +1,5 @@
-import { reloadCollection } from '@/data';
+import { db, reloadCollection } from '@/data';
+import { retentionCutoff } from '@/lib/retention';
 import { nowISO } from '@/lib/time';
 import { applyPlanAsync, newCompetitionNames, planSync } from './apply';
 import { seenNamesFromRows } from './competitionAlias';
@@ -55,7 +56,8 @@ async function runLocked(opts: RunOptions, nowMs: number): Promise<SyncResult | 
     const parsed = await fetchAndParse(sheetId, apiKey, opts.fetchImpl);
 
     const at = new Date(nowMs).toISOString();
-    const plan = planSync(parsed.rows, { hotKnown, activeTabs: new Set(parsed.parsedTabs) });
+    const { kept, cutoff } = splitByCutoff(parsed.rows, nowMs);
+    const plan = planSync(kept, { hotKnown, activeTabs: new Set(parsed.parsedTabs), cutoff });
     writeSyncSettings({ lastSeenCompetitionNames: seenNamesFromRows(parsed.rows) });
     const result = await applyPlanAsync(plan, at, { tabs: parsed.parsedTabs, skippedCount: parsed.skipped.length });
     releaseDbLock(runId, summary(result));
@@ -89,6 +91,13 @@ async function fetchAndParse(sheetId: string, apiKey: string | undefined, fetchI
   return parsed;
 }
 
+/** Drop rows dated before the retention cutoff (they would be purged anyway). */
+export function splitByCutoff(rows: ParsedScheduleRow[], nowMs: number): { kept: ParsedScheduleRow[]; skippedOld: number; cutoff: string } {
+  const cutoff = retentionCutoff(new Date(nowMs), db.settings().retentionMonths ?? 3);
+  const kept = rows.filter((r) => r.date >= cutoff);
+  return { kept, skippedOld: rows.length - kept.length, cutoff };
+}
+
 const hotCount = (rows: ParsedScheduleRow[]) => rows.filter((r) => r.hot).length;
 
 /**
@@ -100,15 +109,18 @@ export async function previewScheduleSync(opts: Pick<RunOptions, 'config' | 'fet
   if (!sheetId || useSyncStatus.getState().running) return null;
   try {
     const parsed = await fetchAndParse(sheetId, apiKey, opts.fetchImpl);
-    const plan = planSync(parsed.rows, { hotKnown: !!apiKey, activeTabs: new Set(parsed.parsedTabs) });
+    const { kept, skippedOld, cutoff } = splitByCutoff(parsed.rows, Date.now());
+    const plan = planSync(kept, { hotKnown: !!apiKey, activeTabs: new Set(parsed.parsedTabs), cutoff });
     writeSyncSettings({ lastSeenCompetitionNames: seenNamesFromRows(parsed.rows) });
     const preview: SyncPreview = {
       created: plan.creates.length,
       updated: plan.updates.length,
       missing: plan.missing.length,
       restored: plan.restored.length,
-      hot: hotCount(parsed.rows),
+      hot: hotCount(kept),
       newCompetitions: newCompetitionNames(plan),
+      skippedOld,
+      cutoff,
     };
     useSyncStatus.setState({ preview, error: null, tabs: { found: parsed.foundTabs, selected: parsed.selectedTabs, skipped: parsed.skippedTabs } });
     return preview;

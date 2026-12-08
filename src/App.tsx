@@ -24,6 +24,7 @@ const NotificationsPage = lazy(() => import('@/pages/notifications/Notifications
 const ActivityPage = lazy(() => import('@/pages/notifications/ActivityPage'));
 const CatalogPage = lazy(() => import('@/pages/admin/CatalogPage'));
 const StaffPage = lazy(() => import('@/pages/admin/StaffPage'));
+const ProductsPage = lazy(() => import('@/pages/products/ProductsPage'));
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 
 export function AppRoutes() {
@@ -72,12 +73,13 @@ export function AppRoutes() {
             </RequireRole>
           }
         />
+        <Route path="products" element={<ProductsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="activity" element={<ActivityPage />} />
         <Route
           path="admin/catalog"
           element={
-            <RequireRole action="manageCatalog">
+            <RequireRole action="manageAdBrands">
               <CatalogPage />
             </RequireRole>
           }

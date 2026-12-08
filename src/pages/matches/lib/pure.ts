@@ -2,7 +2,7 @@
  * Pure helpers for the matches feature (no store / React imports) — safe to unit test.
  */
 import { formatVN, localDateStr, matchEnd, weekdayVN } from '@/lib/time';
-import type { BroadcastChannel, Competition, ID, Match, Season, Stage, Staff, TaskType } from '@/types';
+import type { AdBrand, BroadcastChannel, Competition, ID, Match, Season, Stage, Staff, TaskType } from '@/types';
 
 /** Vietnamese-insensitive normalize: lowercase, strip diacritics, đ->d, collapse spaces. */
 export const norm = (s: string | null | undefined): string =>
@@ -58,9 +58,11 @@ export interface SheetLookups {
   staff: Map<ID, Staff>;
   /** active assignment staff ids per match */
   staffByMatch: Map<ID, ID[]>;
+  /** ad brands per match (optional) */
+  adBrandsByMatch?: Map<ID, AdBrand[]>;
 }
 
-export const SHEET_COLUMNS = ['Ngày', 'Thứ', 'Giải đấu', 'Bảng', 'Trận đấu', 'Thời gian', 'Phụ trách', 'Kênh'] as const;
+export const SHEET_COLUMNS = ['Ngày', 'Thứ', 'Giải đấu', 'Bảng', 'Trận đấu', 'Thời gian', 'Phụ trách', 'Kênh', 'Độc quyền', 'Quảng cáo'] as const;
 
 /** Rows in the exact Google Sheet format (Appendix B). */
 export function buildSheetRows(matches: Match[], lk: SheetLookups): Record<string, string>[] {
@@ -78,6 +80,8 @@ export function buildSheetRows(matches: Match[], lk: SheetLookups): Record<strin
         'Thời gian': formatVN(m.startAt, 'H:mm'),
         'Phụ trách': (lk.staffByMatch.get(m.id) ?? []).map((id) => lk.staff.get(id)?.displayName ?? '').filter(Boolean).join(', '),
         Kênh: m.channelIds.map((id) => lk.channels.get(id)?.name ?? '').filter(Boolean).join(', '),
+        'Độc quyền': m.isExclusive ? 'Có' : '',
+        'Quảng cáo': (lk.adBrandsByMatch?.get(m.id) ?? []).map((b) => b.name).join(', '),
       };
     });
 }

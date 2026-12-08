@@ -12,7 +12,11 @@ import { TASKS_ENABLED } from '@/lib/features';
 import { HIGHLIGHT_STATUS_LABEL, MATCH_LINK_SLOT_LIST, expectedPlatform, highlightStatus, isHot } from '@/features/highlights';
 import { findMergeCandidates, ignoreSyncKey, mergeMatches } from '@/features/scheduleSync';
 import type { MatchPriority } from '@/types';
+import { AdBadges, AdBrandPicker, ExclusiveBadge, setBrands } from '@/features/ads';
+import type { AdBrand } from '@/types';
+import { AdLinkModal } from './AdLinkModal';
 import { LinksPanel } from './LinksPanel';
+import { useMatchAds } from '../lib/useMatchAds';
 import { assignStaff, deleteMatches, generateTasks, templatesFor, unassign } from '../lib/ops';
 
 export interface MatchDetailDrawerProps {
@@ -54,6 +58,8 @@ export function MatchDetailDrawer({ matchId, onClose, onEdit, onClone }: MatchDe
   const allMatches = useCollection('matches');
   const [addStaff, setAddStaff] = useState('');
   const [addRole, setAddRole] = useState('');
+  const [linkBrand, setLinkBrand] = useState<AdBrand | null>(null);
+  const ads = useMatchAds();
 
   const mine = useMemo(() => assignments.filter((a) => a.matchId === matchId), [assignments, matchId]);
   const active = mine.filter(isActiveAssignment);
@@ -188,6 +194,7 @@ export function MatchDetailDrawer({ matchId, onClose, onEdit, onClone }: MatchDe
               {HIGHLIGHT_STATUS_LABEL[hlStatus]}
             </Badge>
             {isHot(match) && <Badge variant="warning">HOT</Badge>}
+            {match.isExclusive && <ExclusiveBadge />}
             {active.length > 0 && level !== 'ok' && <ConflictBadge level={level} issues={active.flatMap((a) => a.conflictDetails ?? [])} />}
           </div>
           {isSheet && (
@@ -223,6 +230,14 @@ export function MatchDetailDrawer({ matchId, onClose, onEdit, onClone }: MatchDe
             {match.createdBy && ` · ${staffName(match.createdBy)}`}
           </Row>
           {match.note && <Row k="Ghi chú">{match.note}</Row>}
+          <Row k="Quảng cáo">
+            <div className="space-y-1">
+              {isManager && <AdBrandPicker brands={ads.brands} value={ads.idsByMatch.get(match.id) ?? []} onChange={(ids) => setBrands('match', match.id, ids)} />}
+              <AdBadges brands={ads.byMatch.get(match.id) ?? []} canEdit={isManager} onAddLink={setLinkBrand} />
+              {!isManager && !ads.byMatch.get(match.id)?.length && '—'}
+            </div>
+          </Row>
+          <AdLinkModal brand={linkBrand} onClose={() => setLinkBrand(null)} />
         </section>
 
         {isManager &&

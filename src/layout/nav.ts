@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   Image,
   Newspaper,
+  Package,
   Settings,
   Trophy,
   Users,
@@ -40,6 +41,7 @@ export const NAV: NavSection[] = [
       { to: '/matches', label: 'Lịch thi đấu', icon: CalendarDays },
       { to: '/posters', label: 'Poster', icon: Image },
       { to: '/newsletters', label: 'Bản tin', icon: Newspaper },
+      { to: '/products', label: 'Sản phẩm', icon: Package },
       { to: '/board', label: 'Bảng phân công', icon: LayoutGrid },
       { to: '/busy', label: 'Lịch bận', icon: CalendarOff },
       { to: '/competitions', label: 'Giải đấu & Bộ nhận diện', icon: Trophy },
@@ -51,7 +53,7 @@ export const NAV: NavSection[] = [
   {
     title: 'Quản trị',
     items: [
-      { to: '/admin/catalog', label: 'Quản trị danh mục', icon: Database, action: 'manageCatalog' },
+      { to: '/admin/catalog', label: 'Quản trị danh mục', icon: Database, action: 'manageAdBrands' },
       { to: '/admin/staff', label: 'Thành viên', icon: Users, action: 'manageStaff' },
       { to: '/settings', label: 'Cài đặt', icon: Settings },
     ],

@@ -1,6 +1,7 @@
 import { clearData, loadAll, markReady, startSync, stopSync, useDbStore } from './store';
 import { ensureHighlightRoles } from './ensureHighlightRoles';
 import { ensureNewsletterTypes } from './ensureNewsletterTypes';
+import { ensureProductCatalog } from './ensureProductCatalog';
 import { isSupabaseMode } from './supabaseClient';
 
 export * from './store';
@@ -25,6 +26,7 @@ export function initData(): Promise<void> {
       await loadAll();
       ensureHighlightRoles();
       ensureNewsletterTypes();
+      ensureProductCatalog();
       startSync();
       markReady();
     })();

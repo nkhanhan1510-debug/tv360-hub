@@ -1,5 +1,6 @@
 import { COLLECTIONS, HIGHLIGHT_ROLE_DEFS, type CollectionName, type EntityMap } from '@/types';
 import { fromLocalInput } from '@/lib/time';
+import { DEFAULT_AD_BRANDS, DEFAULT_PRODUCT_CATEGORIES, DEFAULT_SLOT_CATEGORY_MAP } from './ensureProductCatalog';
 import { adapter, DEFAULT_SETTINGS, loadAll, SETTINGS_ID, useDbStore } from './store';
 import { clearLocalStorage } from './localAdapter';
 import { parseUnlSample } from './unlSample';
@@ -184,6 +185,15 @@ export function buildSeed(): Rows {
     ['Bản tin Chiều', '#DC2626'],
   ].map(([name, color], i) => ({ ...base(), name, color, active: true, sortOrder: i }));
 
+  const adBrands = DEFAULT_AD_BRANDS.map((name, i) => ({ ...base(), name, tvcUrl: null, note: null, isActive: true, sortOrder: i }));
+  const productCategories = DEFAULT_PRODUCT_CATEGORIES.map((c, i) => ({ ...base(), ...c, sortOrder: i, isActive: true }));
+  const slotCategoryMap = DEFAULT_SLOT_CATEGORY_MAP.map((m) => ({
+    ...base(),
+    ownerType: m.ownerType,
+    slotPrefix: m.slotPrefix,
+    categoryId: productCategories.find((c) => c.name === m.category)!.id,
+  }));
+
   const appSettings = [{ id: SETTINGS_ID, createdAt: now, updatedAt: now, ...DEFAULT_SETTINGS }];
 
   return {
@@ -203,6 +213,9 @@ export function buildSeed(): Rows {
     appSettings,
     posterTypes,
     newsletterTypes,
+    adBrands,
+    productCategories,
+    slotCategoryMap,
   } as Rows;
 }
 

@@ -45,3 +45,17 @@ describe('SyncNowButton', () => {
     expect(screen.getByRole('dialog').textContent).toContain('THÁNG 3');
   });
 });
+
+describe('SyncNowButton preview skippedOld', () => {
+  it('shows skipped-old note only when N>0', () => {
+    vi.stubEnv('VITE_SCHEDULE_SHEET_ID', 'abc');
+    const base = { created: 1, updated: 0, missing: 0, restored: 0, hot: 0, newCompetitions: [] };
+    useSyncStatus.setState({ preview: { ...base, skippedOld: 4, cutoff: '2026-01-01' }, result: null, error: null, skipped: [], inferredCount: 0 });
+    const { unmount } = render(<SyncNowButton />);
+    expect(screen.getByLabelText('Xem trước').textContent).toContain('Bỏ qua 4 trận cũ hơn 01/01/2026 (đã hết hạn lưu trữ)');
+    unmount();
+    useSyncStatus.setState({ preview: { ...base, skippedOld: 0, cutoff: '2026-01-01' } });
+    render(<SyncNowButton />);
+    expect(screen.getByLabelText('Xem trước').textContent).not.toContain('Bỏ qua');
+  });
+});

@@ -1,20 +1,31 @@
 // Per-platform thumbnail resolution. Each provider returns an image URL (+ title); the caller
 // downloads the image through safeFetch and stores it in the link-thumbs bucket.
+import { parseIsoDuration, tiktokIdFromUrl, tiktokPublishedVN, vnDateFromIso } from './helpers.ts';
 import { parseOg } from './og.ts';
 import { IMAGE_CDN_HOSTS, MAX_HTML_BYTES, MAX_IMAGE_BYTES, PreviewError, safeFetch } from './ssrf.ts';
 
 export interface ProviderResult {
   imageUrl: string | null;
   title: string | null;
+  publishedAt?: string | null; // 'YYYY-MM-DD' (VN)
+  durationSec?: number | null;
 }
 
 export interface ProviderOptions {
   allowGeneric: boolean;
   metaToken?: string;
+  youtubeApiKey?: string;
+}
+
+const YT_API_HOST = 'www.googleapis.com';
+
+/** Facebook / Instagram / Threads links are filled in manually: no network fetch at all. */
+export function isManualOnlyHost(hostname: string): boolean {
+  const p = detectProvider(hostname);
+  return p === 'facebook' || p === 'instagram';
 }
 
 export const DEFAULT_GRAPH_VERSION = 'v21.0';
-const GRAPH_HOST = 'graph.facebook.com';
 
 /** Graph API version: META_GRAPH_VERSION env (vNN.N) or the default. */
 export function graphVersion(envValue?: string | null): string {
@@ -54,7 +65,7 @@ export function detectProvider(hostname: string): Provider {
   if (h === 'youtu.be' || hostIs(h, 'youtube.com')) return 'youtube';
   if (hostIs(h, 'tiktok.com')) return 'tiktok';
   if (hostIs(h, 'facebook.com') || h === 'fb.watch') return 'facebook';
-  if (hostIs(h, 'instagram.com') || hostIs(h, 'threads.net')) return 'instagram';
+  if (hostIs(h, 'instagram.com') || hostIs(h, 'threads.net') || hostIs(h, 'threads.com')) return 'instagram';
   return 'generic';
 }
 
@@ -95,35 +106,78 @@ function str(v: unknown): string | null {
   return typeof v === 'string' && v ? v : null;
 }
 
+const TT_SHORT_HOSTS = new Set(['vm.tiktok.com', 'vt.tiktok.com']);
+
+async function tiktokVideoId(url: string): Promise<string | null> {
+  const direct = tiktokIdFromUrl(url);
+  if (direct) return direct;
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (!TT_SHORT_HOSTS.has(host)) return null;
+  try {
+    const r = await safeFetch(url, {
+      enforceAllowlist: true,
+      maxBytes: MAX_HTML_BYTES,
+      accept: 'text/html,application/xhtml+xml',
+    });
+    return tiktokIdFromUrl(r.finalUrl);
+  } catch (e) {
+    if (e instanceof PreviewError && e.code === 'blocked_ip') throw e;
+    return null;
+  }
+}
+
 async function tiktok(url: string, o: ProviderOptions): Promise<ProviderResult> {
+  let id = await tiktokVideoId(url);
+  let res: ProviderResult | null = null;
   try {
     const j = await fetchJson('https://www.tiktok.com/oembed?url=' + encodeURIComponent(url), true);
+    id = id ?? str(j.embed_product_id);
     const imageUrl = str(j.thumbnail_url);
-    if (imageUrl) return { imageUrl, title: str(j.title) };
+    if (imageUrl) res = { imageUrl, title: str(j.title) };
   } catch (e) {
     if (e instanceof PreviewError && e.code === 'blocked_ip') throw e;
   }
-  return scrapeOg(url, o.allowGeneric);
+  const base = res ?? await scrapeOg(url, o.allowGeneric);
+  return { ...base, publishedAt: tiktokPublishedVN(id) };
 }
 
-async function meta(url: string, kind: 'facebook' | 'instagram', o: ProviderOptions): Promise<ProviderResult> {
-  if (o.metaToken) {
-    const path = kind === 'instagram'
-      ? 'instagram_oembed'
-      : /\/(videos?|watch|reel)\b/.test(url) || url.includes('fb.watch') ? 'oembed_video' : 'oembed_post';
-    const version = graphVersion(Deno.env.get('META_GRAPH_VERSION'));
-    const api = `https://${GRAPH_HOST}/${version}/${path}?url=${encodeURIComponent(url)}&access_token=${
-      encodeURIComponent(o.metaToken)
-    }`;
+async function youtubeMeta(id: string, apiKey: string | undefined): Promise<Omit<ProviderResult, 'imageUrl'>> {
+  if (apiKey) {
     try {
-      const j = await fetchJson(api, true, [GRAPH_HOST]); // every redirect hop must stay on graph.facebook.com
-      const imageUrl = str(j.thumbnail_url);
-      if (imageUrl) return { imageUrl, title: str(j.title) ?? str(j.author_name) };
+      const api = `https://${YT_API_HOST}/youtube/v3/videos?part=snippet,contentDetails&id=${id}&key=${
+        encodeURIComponent(apiKey)
+      }`;
+      const j = await fetchJson(api, true, [YT_API_HOST]); // key-bearing URL: never logged or surfaced
+      const item = Array.isArray(j.items) ? (j.items[0] as Record<string, unknown> | undefined) : undefined;
+      const snippet = item?.snippet as Record<string, unknown> | undefined;
+      const details = item?.contentDetails as Record<string, unknown> | undefined;
+      const title = str(snippet?.title);
+      if (title) {
+        return {
+          title,
+          publishedAt: vnDateFromIso(str(snippet?.publishedAt)),
+          durationSec: parseIsoDuration(str(details?.duration)),
+        };
+      }
     } catch {
-      // fall through to og scrape; never surface the token-bearing URL
+      // fall through to oembed
     }
   }
-  return scrapeOg(url, o.allowGeneric);
+  try {
+    const j = await fetchJson(
+      'https://www.youtube.com/oembed?format=json&url=' +
+        encodeURIComponent(`https://www.youtube.com/watch?v=${id}`),
+      true,
+    );
+    return { title: str(j.title) };
+  } catch {
+    return { title: null };
+  }
 }
 
 /** Resolve the thumbnail image URL for a link. YouTube needs no page fetch. */
@@ -133,14 +187,16 @@ export function resolveThumbnail(url: string, opts: ProviderOptions): Promise<Pr
     case 'youtube': {
       const id = youtubeId(url);
       if (!id) throw new PreviewError('bad_youtube_url');
-      return Promise.resolve({ imageUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, title: null });
+      return youtubeMeta(id, opts.youtubeApiKey).then((m) => ({
+        imageUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+        ...m,
+      }));
     }
     case 'tiktok':
       return tiktok(url, opts);
     case 'facebook':
-      return meta(url, 'facebook', opts);
     case 'instagram':
-      return meta(url, 'instagram', opts);
+      throw new PreviewError('manual_only'); // callers short-circuit via isManualOnlyHost first
     default:
       return scrapeOg(url, opts.allowGeneric);
   }

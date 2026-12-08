@@ -31,6 +31,12 @@ export interface MatchFilters {
   hotOnly: boolean;
   /** include matches removed from the Sheet (?missing=1) */
   showMissing: boolean;
+  /** only exclusive-rights matches (?excl=1) */
+  exclOnly: boolean;
+  /** only matches with at least one ad brand (?ads=1) */
+  adsOnly: boolean;
+  /** ad brand ids (?brand=a,b) */
+  brand: string[];
 }
 
 const list = (v: string | null) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : []);
@@ -97,6 +103,9 @@ export function useMatchFilters() {
       flags: list(sp.get('filter')).filter((f): f is FlagFilter => (FLAG_FILTERS as string[]).includes(f)),
       hotOnly: sp.get('hot') === '1',
       showMissing: sp.get('missing') === '1',
+      exclOnly: sp.get('excl') === '1',
+      adsOnly: sp.get('ads') === '1',
+      brand: list(sp.get('brand')),
     };
   }, [sp]);
 
@@ -139,6 +148,8 @@ export interface FilterDeps {
   stages: Map<ID, Stage>;
   channelNames: Map<ID, string>;
   staffNames: Map<ID, string>;
+  /** brand ids per match (for ad filters) */
+  adBrandIdsByMatch?: Map<ID, ID[]>;
 }
 
 /** Apply filters (excluding date scope if `ignoreScope`). */
@@ -149,6 +160,12 @@ export function applyFilters(matches: Match[], f: MatchFilters, deps: FilterDeps
   const kept = matches.filter((m) => {
       if (m.sheetMissingAt && !f.showMissing) return false;
       if (f.hotOnly && !isHot(m)) return false;
+      if (f.exclOnly && !m.isExclusive) return false;
+      if (f.adsOnly || f.brand.length) {
+        const ids = deps.adBrandIdsByMatch?.get(m.id) ?? [];
+        if (f.adsOnly && !ids.length) return false;
+        if (f.brand.length && !ids.some((x) => f.brand.includes(x))) return false;
+      }
       if (b) {
         const t = new Date(m.startAt);
         if (t < b.start || t >= b.end) return false;

@@ -83,3 +83,26 @@ select cron.unschedule('tv360-shift-soon');
 
 Lưu ý: `app_settings.reminder_hour` hiện chỉ để hiển thị — giờ gửi thực tế do lịch cron quyết định.
 Muốn đổi giờ tóm tắt hằng ngày: `select cron.alter_job((select jobid from cron.job where jobname='tv360-daily-summary'), schedule := '0 0 * * *');`
+
+## `link-preview`
+
+Lấy thumbnail + metadata (title, ngày đăng, thời lượng) cho `content_links`. Facebook/Instagram/Threads: trả `{ok:true, manualOnly:true}`, không fetch.
+YouTube dùng `YOUTUBE_API_KEY` (nếu có; không thì oEmbed). Trường tự điền được ghi vào `auto_fields`; giá trị người dùng nhập không bị ghi đè.
+
+Files: `link-preview/{index,helpers,providers,ssrf,og}.ts` + `*_test.ts` (`deno test supabase/functions/link-preview`).
+
+```bash
+npx supabase functions deploy link-preview
+npx supabase secrets set YOUTUBE_API_KEY=<key>   # đã đặt
+```
+
+## `purge-storage`
+
+Dọn file mồ côi bucket `link-thumbs`. Files: `purge-storage/index.ts`, `purge-storage/README.md`.
+
+```bash
+npx supabase secrets set PURGE_SECRET=$(openssl rand -hex 24)
+npx supabase functions deploy purge-storage --no-verify-jwt
+```
+
+Cần migration 0012 (RPC `purge_storage_candidates`, các cột `published_at`, `duration_sec`, `auto_fields`) đã chạy trước.

@@ -82,3 +82,85 @@ export async function readBodyCapped(req: Request, maxBytes = MAX_BODY_BYTES): P
   }
   return new TextDecoder().decode(all);
 }
+
+// ---- Auto-filled metadata helpers (title / published date / duration) ----
+
+const VN_OFFSET_MS = 7 * 3600 * 1000;
+const TIKTOK_MIN_MS = Date.UTC(2016, 0, 1);
+
+/** 'YYYY-MM-DD' of an ISO timestamp in Vietnam time (UTC+7). Null when invalid. */
+export function vnDateFromIso(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return vnDateFromMs(ms);
+}
+
+function vnDateFromMs(ms: number): string | null {
+  if (!Number.isFinite(ms)) return null;
+  const d = new Date(ms + VN_OFFSET_MS);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+}
+
+const ISO_DURATION_RE = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/;
+
+/** ISO-8601 duration (P#DT#H#M#S) to whole seconds; null when invalid/empty. */
+export function parseIsoDuration(raw: string | null | undefined): number | null {
+  if (!raw || raw === 'P' || raw.endsWith('T')) return null;
+  const m = ISO_DURATION_RE.exec(raw);
+  if (!m) return null;
+  const [d, h, mi, s] = [m[1], m[2], m[3], m[4]].map((x) => (x ? Number(x) : 0));
+  if (!m[1] && !m[2] && !m[3] && !m[4]) return null;
+  const total = d * 86400 + h * 3600 + mi * 60 + s;
+  return Number.isSafeInteger(total) ? total : null;
+}
+
+/** Numeric video id from a TikTok URL path (/video/<digits>); null otherwise. */
+export function tiktokIdFromUrl(input: string): string | null {
+  try {
+    const m = /\/video\/(\d{10,25})(?:[/?#]|$)/.exec(new URL(input).pathname + '/');
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+/** VN date ('YYYY-MM-DD') encoded in a TikTok video id (top bits = unix seconds). */
+export function tiktokPublishedVN(id: string | null | undefined): string | null {
+  if (!id || !/^\d{10,25}$/.test(id)) return null;
+  const ms = Number(BigInt(id) >> 32n) * 1000;
+  if (ms < TIKTOK_MIN_MS || ms > Date.now() + 86400000) return null;
+  return vnDateFromMs(ms);
+}
+
+export const AUTO_FIELD_NAMES = ['title', 'published_at', 'duration_sec', 'thumbnail_url'] as const;
+export type AutoFieldName = typeof AUTO_FIELD_NAMES[number];
+
+export interface AutoFieldValues {
+  title: string | null;
+  published_at: string | null;
+  duration_sec: number | null;
+  thumbnail_url: string | null;
+}
+
+/**
+ * Decide which auto fields to write. A field is written only if fetched is non-null AND
+ * (current value is null OR the field is already tracked in auto_fields). Written fields
+ * are added to auto_fields (deduped). User-set values are never overwritten.
+ */
+export function mergeAutoFields(
+  current: Partial<AutoFieldValues> & { auto_fields?: string[] | null },
+  fetched: Partial<AutoFieldValues>,
+): { patch: Partial<AutoFieldValues>; autoFields: string[] } {
+  const existing = current.auto_fields ?? [];
+  const set = new Set(existing);
+  const patch: Record<string, string | number> = {};
+  for (const f of AUTO_FIELD_NAMES) {
+    const next = fetched[f];
+    if (next === null || next === undefined) continue;
+    if ((current[f] ?? null) === null || existing.includes(f)) {
+      patch[f] = next;
+      set.add(f);
+    }
+  }
+  return { patch: patch as Partial<AutoFieldValues>, autoFields: [...set] };
+}

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, AtSign, ExternalLink, Facebook, Globe, ImagePlus, Instagram, Music2, RefreshCw, Youtube } from 'lucide-react';
+import { AlertTriangle, AtSign, ExternalLink, Facebook, Globe, ImagePlus, Instagram, Music2, Plus, RefreshCw, Trash2, Youtube } from 'lucide-react';
 import { useAuth } from '@/auth';
 import { Button, Input, useToast } from '@/components/ui';
 import { db, useCollection } from '@/data';
 import type { ContentLink, ContentLinkOwnerType, ContentLinkPlatform, ID } from '@/types';
 import { detectPlatform } from '@/features/highlights';
-import { isThumbStale, useAutoThumb } from '@/features/thumbnails';
+import { isManualOnlyUrl, isThumbStale, useAutoThumb } from '@/features/thumbnails';
+import { todayVN } from '@/features/products';
+import { MISSING_LABEL, ProductFields, useMissing } from './ProductFields';
+import { PasteImageButton } from '@/components/shared';
 import { LINK_THUMB_BUCKET, uploadImage } from '@/lib/imageUpload';
 
 export interface LinkSlotDef {
@@ -13,6 +16,8 @@ export interface LinkSlotDef {
   label: string;
   /** platform this slot expects; null/undefined = any */
   expected?: ContentLinkPlatform | null;
+  /** slot accepts several rows (seq 1, 2, ...), e.g. key moments */
+  multi?: boolean;
 }
 
 export interface LinksPanelProps {
@@ -70,7 +75,24 @@ function Thumb({ link }: { link?: ContentLink }) {
   );
 }
 
-function SlotRow({ def, link, ownerType, ownerId, canEdit }: { def: LinkSlotDef; link?: ContentLink; ownerType: ContentLinkOwnerType; ownerId: ID; canEdit: boolean }) {
+interface SlotRowProps {
+  def: LinkSlotDef;
+  seq: number;
+  link?: ContentLink;
+  ownerType: ContentLinkOwnerType;
+  ownerId: ID;
+  canEdit: boolean;
+  /** shows a delete button; called for drafts / after removal */
+  onRemove?: () => void;
+}
+
+function SlotRow({ def, seq, link, ownerType, ownerId, canEdit, onRemove }: SlotRowProps) {
+  const missing = useMissing(link);
+  const inputId = `link-${def.slot}-${seq}`;
+  const removeRow = () => {
+    if (link) db.remove('contentLinks', link.id);
+    onRemove?.();
+  };
   const toast = useToast();
   const saved = link?.url ?? '';
   const savedUnsafe = !!saved && validateHttpsUrl(saved) !== null;
@@ -79,7 +101,8 @@ function SlotRow({ def, link, ownerType, ownerId, canEdit }: { def: LinkSlotDef;
   useEffect(() => setValue(saved), [saved]);
   const auto = useAutoThumb();
   const fetchWithRetry = async (l: ContentLink) => {
-    await auto.run(l);
+    const r = await auto.run(l);
+    if (r?.manualOnly) return;
     // The insert persists in the background; the Edge Function may not find the row yet. Retry once.
     if (!db.get('contentLinks', l.id)?.fetchError) return;
     await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
@@ -92,7 +115,7 @@ function SlotRow({ def, link, ownerType, ownerId, canEdit }: { def: LinkSlotDef;
     const url = value.trim();
     if (url === saved) return setError(null);
     if (!url) {
-      if (link) db.remove('contentLinks', link.id);
+      if (link) removeRow();
       setError(null);
       return;
     }
@@ -105,7 +128,8 @@ function SlotRow({ def, link, ownerType, ownerId, canEdit }: { def: LinkSlotDef;
       const manual = link.thumbSource === 'manual';
       created = db.update('contentLinks', link.id, manual ? { url, platform } : { url, platform, thumbnailUrl: null, thumbSource: null, fetchedAt: null, fetchError: null });
     } else {
-      created = db.insert('contentLinks', { ownerType, ownerId, slot: def.slot, url, platform, createdBy: db.actorId() });
+      const actor = db.actorId();
+      created = db.insert('contentLinks', { ownerType, ownerId, slot: def.slot, seq, url, platform, createdBy: actor, ownerStaffId: actor, publishedAt: todayVN(), autoFields: ['published_at'] });
     }
     toast.success('Đã lưu link');
     if (created) void fetchWithRetry(created);
@@ -141,12 +165,13 @@ function SlotRow({ def, link, ownerType, ownerId, canEdit }: { def: LinkSlotDef;
       <Thumb link={link} />
       <div className="min-w-0 flex-1">
         <div className="mb-0.5 flex items-center gap-2 text-xs">
-          <label htmlFor={`link-${def.slot}`} className="font-medium">{def.label}</label>
+          <label htmlFor={inputId} className="font-medium">{def.label}{seq > 1 ? ` ${seq}` : ''}</label>
+          {missing.length > 0 && <span data-testid="missing-dot" className="inline-block h-2 w-2 rounded-full bg-orange-500" title={`Còn thiếu: ${missing.map((m) => MISSING_LABEL[m]).join(', ')}`} />}
           {platform && <span className="text-fg-muted">{PLATFORM_LABEL[platform]}</span>}
         </div>
         <Input
-          id={`link-${def.slot}`}
-          aria-label={def.label}
+          id={inputId}
+          aria-label={seq > 1 ? `${def.label} ${seq}` : def.label}
           value={shownUrl}
           readOnly={!canEdit}
           placeholder={canEdit ? 'https://...' : '—'}
@@ -154,6 +179,10 @@ function SlotRow({ def, link, ownerType, ownerId, canEdit }: { def: LinkSlotDef;
           onBlur={canEdit ? commit : undefined}
           onKeyDown={(e) => e.key === 'Enter' && canEdit && commit()}
         />
+        {link && saved && !savedUnsafe && <ProductFields link={link} canEdit={canEdit} />}
+        {link && saved && !savedUnsafe && !link.thumbnailUrl && isManualOnlyUrl(saved) && (
+          <div role="status" className="mt-0.5 text-xs text-warning">Facebook không cho lấy ảnh tự động — vui lòng tải ảnh sản phẩm lên</div>
+        )}
         {error && <div role="alert" className="mt-0.5 text-xs text-danger">{error}</div>}
         {link?.fetchError && <div role="status" className="mt-0.5 text-xs text-danger">Lỗi ảnh xem trước: {link.fetchError}</div>}
         {canEdit && link && saved && (
@@ -166,6 +195,7 @@ function SlotRow({ def, link, ownerType, ownerId, canEdit }: { def: LinkSlotDef;
             <Button variant="ghost" size="xs" type="button" onClick={() => fileRef.current?.click()}>
               <ImagePlus size={12} /> Tải ảnh
             </Button>
+            <PasteImageButton onImage={setManualThumb} />
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden data-testid="thumb-file" onChange={(e) => { void setManualThumb(e.target.files?.[0]); e.target.value = ''; }} />
           </div>
         )}
@@ -179,6 +209,11 @@ function SlotRow({ def, link, ownerType, ownerId, canEdit }: { def: LinkSlotDef;
         <span role="alert" className="mt-5 flex items-center gap-1 text-xs text-warning" title="Link đã lưu không an toàn nên không thể mở">
           <AlertTriangle size={12} /> Link không hợp lệ
         </span>
+      )}
+      {canEdit && (link || onRemove) && (
+        <Button variant="ghost" size="xs" type="button" className="mt-5" title={seq > 1 ? 'Xoá dòng' : 'Xoá link'} aria-label={`Xoá ${def.label}${seq > 1 ? ` ${seq}` : ''}`} onClick={removeRow}>
+          <Trash2 size={14} />
+        </Button>
       )}
       {saved && !savedUnsafe && (
         <a href={saved} target="_blank" rel="noreferrer" title="Mở link" aria-label={`Mở ${def.label}`} className="mt-5">
@@ -194,28 +229,57 @@ function SlotRow({ def, link, ownerType, ownerId, canEdit }: { def: LinkSlotDef;
 function SelfFilteredPanel(props: LinksPanelProps) {
   const all = useCollection('contentLinks');
   const mine = useMemo(() => all.filter((l) => l.ownerType === props.ownerType && l.ownerId === props.ownerId), [all, props.ownerType, props.ownerId]);
-  return <PanelView {...props} links={mine} />;
+  return <PanelView key={`${props.ownerType}:${props.ownerId}`} {...props} links={mine} />;
 }
 
 export function LinksPanel(props: LinksPanelProps) {
-  return props.links ? <PanelView {...props} links={props.links} /> : <SelfFilteredPanel {...props} />;
+  return props.links ? <PanelView key={`${props.ownerType}:${props.ownerId}`} {...props} links={props.links} /> : <SelfFilteredPanel {...props} />;
 }
+
+const slotRowKey = (slot: string, seq: number) => `${slot}#${seq}`;
 
 function PanelView({ ownerType, ownerId, slots, title = 'Link nội dung', links: mine }: LinksPanelProps & { links: ContentLink[] }) {
   const { role } = useAuth();
   const canEdit = !!role && role !== 'viewer';
-  const bySlot = new Map(mine.map((l) => [l.slot, l]));
-  const done = slots.filter((s) => bySlot.get(s.slot)?.url.trim()).length;
+  const [drafts, setDrafts] = useState<readonly string[]>([]);
+  const byKey = useMemo(() => new Map(mine.map((l) => [slotRowKey(l.slot, l.seq ?? 1), l])), [mine]);
+
+  const rowsOf = (def: LinkSlotDef): number[] => {
+    const seqs = new Set<number>(mine.filter((l) => l.slot === def.slot).map((l) => l.seq ?? 1));
+    for (const d of drafts) if (d.startsWith(`${def.slot}#`)) seqs.add(Number(d.slice(def.slot.length + 1)));
+    if (!seqs.size) seqs.add(1);
+    return [...seqs].sort((a, b) => a - b);
+  };
+  const addDraft = (def: LinkSlotDef) => setDrafts((d) => [...d, slotRowKey(def.slot, Math.max(...rowsOf(def)) + 1)]);
+  const dropDraft = (key: string) => setDrafts((d) => d.filter((k) => k !== key));
+
+  const rows = slots.map((def) => ({ def, seqs: rowsOf(def) }));
+  const total = rows.reduce((n, r) => n + Math.max(1, r.seqs.length), 0);
+  const done = mine.filter((l) => l.url.trim() && slots.some((s) => s.slot === l.slot)).length;
 
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold">{title}</h3>
-        <span className="text-xs text-fg-muted">{done}/{slots.length} link</span>
+        <span className="text-xs text-fg-muted">{done}/{total} link</span>
       </div>
       <div className="space-y-2.5">
-        {slots.map((def) => (
-          <SlotRow key={def.slot} def={def} link={bySlot.get(def.slot)} ownerType={ownerType} ownerId={ownerId} canEdit={canEdit} />
+        {rows.map(({ def, seqs }) => (
+          <div key={def.slot} className="space-y-2.5">
+            {seqs.map((seq) => {
+              const key = slotRowKey(def.slot, seq);
+              const link = byKey.get(key);
+              const removable = def.multi && seq > 1;
+              return (
+                <SlotRow key={key} def={def} seq={seq} link={link} ownerType={ownerType} ownerId={ownerId} canEdit={canEdit} onRemove={removable ? () => dropDraft(key) : undefined} />
+              );
+            })}
+            {def.multi && canEdit && (
+              <Button variant="ghost" size="xs" type="button" onClick={() => addDraft(def)}>
+                <Plus size={12} /> Thêm key moment
+              </Button>
+            )}
+          </div>
         ))}
       </div>
     </section>

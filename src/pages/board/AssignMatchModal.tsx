@@ -1,3 +1,4 @@
+import { MatchAdMarks } from './MatchAdMarks';
 import { useMemo, useState } from 'react';
 import { Trash2, UserPlus } from 'lucide-react';
 import { useCollection, useEntity, useLookup } from '@/data';
@@ -72,6 +73,7 @@ export function AssignMatchModal({ matchId, onClose }: { matchId: ID | null; onC
           </span>
           {night && <Badge variant="primary">{night}</Badge>}
           <StatusBadge kind="match" status={match.status} />
+          <MatchAdMarks match={match} />
           {match.channelIds.map((c) => (
             <Badge key={c} variant="outline">
               {channels.get(c)?.name ?? c}

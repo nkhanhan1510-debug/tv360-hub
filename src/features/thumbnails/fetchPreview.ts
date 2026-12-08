@@ -1,6 +1,7 @@
 import { db, reloadCollection } from '@/data';
 import { isSupabaseMode, supabase } from '@/data/supabaseClient';
-import type { ContentLink } from '@/types';
+import type { ContentLink, ContentLinkPlatform } from '@/types';
+import { detectPlatform } from '@/features/highlights/links';
 import { youtubeId, youtubeThumbUrl } from './youtube';
 
 export const THUMB_STALE_DAYS = 30;
@@ -10,6 +11,10 @@ export function isThumbStale(link: Pick<ContentLink, 'fetchedAt'>, now = Date.no
   const t = Date.parse(link.fetchedAt);
   return Number.isFinite(t) && now - t > THUMB_STALE_DAYS * 86_400_000;
 }
+
+/** Platforms whose pages cannot be scraped for a thumbnail: the user must upload an image. */
+export const MANUAL_ONLY_PLATFORMS: readonly ContentLinkPlatform[] = ['facebook', 'instagram', 'threads'];
+export const isManualOnlyUrl = (url: string): boolean => MANUAL_ONLY_PLATFORMS.includes(detectPlatform(url));
 
 export interface FetchPreviewOptions {
   /** Retry even if a thumbnail already exists. */
@@ -21,27 +26,31 @@ export interface FetchPreviewOptions {
  * YouTube is resolved client-side (no network); other platforms go through the `link-preview`
  * Edge Function in Supabase mode and are skipped in local mode.
  */
-export async function fetchPreview(link: ContentLink, opts: FetchPreviewOptions = {}): Promise<void> {
+export async function fetchPreview(link: ContentLink, opts: FetchPreviewOptions = {}): Promise<{ manualOnly: boolean }> {
+  const none = { manualOnly: false };
   const current = db.get('contentLinks', link.id) ?? link;
-  if (current.thumbSource === 'manual') return;
-  if (!opts.force && current.thumbnailUrl && !current.fetchError && !isThumbStale(current)) return;
+  if (current.thumbSource === 'manual') return none;
+  if (!opts.force && current.thumbnailUrl && !current.fetchError && !isThumbStale(current)) return none;
 
   const id = youtubeId(current.url);
-  if (id) {
+  // Local mode only: in Supabase mode the Edge Function also fills title/published_at/duration and stores a copy.
+  if (id && !(isSupabaseMode && supabase)) {
     db.update('contentLinks', current.id, {
       thumbnailUrl: youtubeThumbUrl(id),
       thumbSource: 'auto',
       fetchedAt: new Date().toISOString(),
       fetchError: null,
     });
-    return;
+    return none;
   }
-  if (!isSupabaseMode || !supabase) return;
+  if (isManualOnlyUrl(current.url)) return { manualOnly: true };
+  if (!isSupabaseMode || !supabase) return none;
 
-  const { error } = await supabase.functions.invoke('link-preview', { body: { linkId: current.id } });
+  const { data, error } = await supabase.functions.invoke('link-preview', { body: { linkId: current.id } });
   if (error) {
     db.update('contentLinks', current.id, { fetchError: error.message || 'Không lấy được ảnh xem trước' });
-    return;
+    return none;
   }
   await reloadCollection('contentLinks');
+  return { manualOnly: !!(data as { manualOnly?: boolean } | null)?.manualOnly };
 }

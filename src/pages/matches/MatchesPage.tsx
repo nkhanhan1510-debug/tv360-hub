@@ -21,12 +21,13 @@ import { useAuth } from '@/auth';
 import { DateRangeNav, FilterBar, SearchInput } from '@/components/shared';
 import { Button, Input, Menu, PageHeader, Tabs, useConfirm, useToast } from '@/components/ui';
 import { useCollection } from '@/data';
+import { setBrands } from '@/features/ads';
 import { SyncNowButton } from '@/features/scheduleSync';
 import { downloadText, exportCSV, exportXLSX } from '@/lib/csv';
 import { fromLocalInput, localDateStr, weekStart } from '@/lib/time';
 import type { ID, Match, MatchStatus } from '@/types';
 import { MATCH_STATUS_LABEL } from '@/types';
-import { BulkAssignModal, BulkPickModal } from './components/BulkAssignModal';
+import { BulkAdsModal, BulkAssignModal, BulkPickModal } from './components/BulkAssignModal';
 import { MatchDetailDrawer } from './components/MatchDetailDrawer';
 import { MatchFormModal } from './components/MatchFormModal';
 import { MultiFilter } from './components/MultiFilter';
@@ -35,6 +36,7 @@ import { addMonths, applyFilters, monthOf, useMatchFilters, type FlagFilter, typ
 import { deleteMatches, updateMatch } from './lib/ops';
 import { buildICS, buildSheetRows, SHEET_COLUMNS } from './lib/pure';
 import { useMatchData } from './lib/useMatchData';
+import { useMatchAds } from './lib/useMatchAds';
 
 const FLAG_LABEL: Record<FlagFilter, string> = { unassigned: 'Chưa phân công', understaffed: 'Thiếu người', conflict: 'Có xung đột', overridden: 'Đã ghi đè' };
 
@@ -45,11 +47,12 @@ export default function MatchesPage() {
   const { filters, setParams, setScope, searchParams } = useMatchFilters();
   const { matches, meta, lookups, sports, competitions, stages, channels, staff } = useMatchData();
   const seasons = useCollection('seasons');
+  const ads = useMatchAds();
 
   const [selected, setSelected] = useState<Set<ID>>(new Set());
   const [lastClicked, setLastClicked] = useState<ID | null>(null);
   const [form, setForm] = useState<{ open: boolean; match?: Match | null; clone?: Match | null }>({ open: false });
-  const [bulk, setBulk] = useState<null | 'assign' | 'channel' | 'status'>(null);
+  const [bulk, setBulk] = useState<null | 'assign' | 'channel' | 'status' | 'ads'>(null);
   const [search, setSearch] = useState(filters.q);
   const canEdit = can('editMatch');
 
@@ -82,8 +85,9 @@ export default function MatchesPage() {
       stages,
       channelNames: new Map([...channels.values()].map((c) => [c.id, c.name])),
       staffNames: new Map([...staff.values()].map((s) => [s.id, `${s.displayName} ${s.fullName}`])),
+      adBrandIdsByMatch: ads.idsByMatch,
     }),
-    [meta, competitions, stages, channels, staff],
+    [meta, competitions, stages, channels, staff, ads.idsByMatch],
   );
   const filtered = useMemo(() => applyFilters(matches, filters, deps), [matches, filters, deps]);
 
@@ -138,10 +142,11 @@ export default function MatchesPage() {
   }, [stages, seasons, filters.competition, filters.stage]);
   const channelOpts = [...channels.values()].filter((c) => c.isActive).sort((a, b) => a.sortOrder - b.sortOrder).map((c) => ({ value: c.id, label: c.name }));
   const staffOpts = [...staff.values()].filter((s) => s.status !== 'left').map((s) => ({ value: s.id, label: s.displayName, color: s.color }));
+  const brandOpts = ads.brands.filter((b) => b.isActive || filters.brand.includes(b.id)).map((b) => ({ value: b.id, label: b.name }));
   const statusOpts = Object.entries(MATCH_STATUS_LABEL).map(([value, label]) => ({ value, label }));
 
   const activeFilterCount =
-    filters.sport.length + filters.competition.length + filters.stage.length + filters.channel.length + filters.staff.length + filters.status.length + filters.flags.length + (filters.hotOnly ? 1 : 0) + (filters.showMissing ? 1 : 0) + (filters.q ? 1 : 0);
+    filters.sport.length + filters.competition.length + filters.stage.length + filters.channel.length + filters.staff.length + filters.status.length + filters.flags.length + (filters.hotOnly ? 1 : 0) + (filters.showMissing ? 1 : 0) + (filters.exclOnly ? 1 : 0) + (filters.adsOnly ? 1 : 0) + filters.brand.length + (filters.q ? 1 : 0);
 
   // ---------- scope nav ----------
   const scope = filters.scope;
@@ -221,6 +226,15 @@ export default function MatchesPage() {
     toast.success(`Đã đổi kênh ${selectedMatches.length} trận`);
   };
 
+  const bulkAds = (ids: ID[], mode: 'add' | 'replace' | 'remove') => {
+    for (const m of selectedMatches) {
+      const cur = ads.idsByMatch.get(m.id) ?? [];
+      const next = mode === 'replace' ? ids : mode === 'add' ? [...new Set([...cur, ...ids])] : cur.filter((x) => !ids.includes(x));
+      setBrands('match', m.id, next);
+    }
+    toast.success(`Đã cập nhật quảng cáo cho ${selectedMatches.length} trận`);
+  };
+
   const exportList = selectedMatches.length ? selectedMatches : filtered;
   const fileBase = `lich-thi-dau-${scope.kind === 'week' ? scope.week : scope.kind === 'month' ? scope.month : localDateStr(new Date())}`;
   const doExport = (kind: 'xlsx' | 'csv' | 'ics') => {
@@ -228,7 +242,7 @@ export default function MatchesPage() {
     if (kind === 'ics') {
       downloadText(buildICS(exportList, lookups), `${fileBase}.ics`, 'text/calendar;charset=utf-8');
     } else {
-      const rows = buildSheetRows(exportList, lookups);
+      const rows = buildSheetRows(exportList, exportLookups);
       if (kind === 'xlsx') exportXLSX(rows, fileBase, 'Lịch thi đấu');
       else exportCSV(rows, fileBase, [...SHEET_COLUMNS]);
     }
@@ -242,7 +256,8 @@ export default function MatchesPage() {
     { value: 'agenda' as const, label: 'Theo ngày', icon: <List size={14} /> },
   ];
 
-  const viewProps = { matches: filtered, meta, lookups, onOpen: openMatch };
+  const exportLookups = useMemo(() => ({ ...lookups, adBrandsByMatch: ads.byMatch }), [lookups, ads.byMatch]);
+  const viewProps = { matches: filtered, meta, lookups, onOpen: openMatch, adsByMatch: ads.byMatch };
 
   return (
     <div>
@@ -297,7 +312,7 @@ export default function MatchesPage() {
               icon={<X size={14} />}
               onClick={() => {
                 setSearch('');
-                setParams({ q: null, sport: null, competition: null, stage: null, channel: null, staff: null, status: null, filter: null, hot: null, missing: null });
+                setParams({ q: null, sport: null, competition: null, stage: null, channel: null, staff: null, status: null, filter: null, hot: null, missing: null, excl: null, ads: null, brand: null });
               }}
             >
               Xóa lọc ({activeFilterCount})
@@ -341,9 +356,18 @@ export default function MatchesPage() {
           Chỉ trận HOT
         </label>
         <label className="flex cursor-pointer items-center gap-1.5 self-end pb-2 text-sm">
+          <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--primary))]" checked={filters.exclOnly} onChange={(e) => setParams({ excl: e.target.checked ? '1' : null })} />
+          Chỉ trận độc quyền
+        </label>
+        <label className="flex cursor-pointer items-center gap-1.5 self-end pb-2 text-sm">
+          <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--primary))]" checked={filters.adsOnly} onChange={(e) => setParams({ ads: e.target.checked ? '1' : null })} />
+          Có quảng cáo
+        </label>
+        <label className="flex cursor-pointer items-center gap-1.5 self-end pb-2 text-sm">
           <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--primary))]" checked={filters.showMissing} onChange={(e) => setParams({ missing: e.target.checked ? '1' : null })} />
           Hiện trận đã xóa khỏi Sheet
         </label>
+        <MultiFilter label="Nhãn hàng" options={brandOpts} value={filters.brand} onChange={(v) => setParams({ brand: v })} />
         <MultiFilter label="Môn" options={sportOpts} value={filters.sport} onChange={(v) => setParams({ sport: v })} />
         <MultiFilter label="Giải" options={compOpts} value={filters.competition} onChange={(v) => setParams({ competition: v })} />
         <MultiFilter label="Bảng / Vòng" options={stageOpts} value={filters.stage} onChange={(v) => setParams({ stage: v })} />
@@ -371,6 +395,11 @@ export default function MatchesPage() {
               <Button size="sm" variant="outline" icon={<Tv size={14} />} onClick={() => setBulk('channel')}>
                 Đổi kênh
               </Button>
+              {isManager && (
+                <Button size="sm" variant="outline" onClick={() => setBulk('ads')}>
+                  Gán quảng cáo
+                </Button>
+              )}
               <Button size="sm" variant="outline" onClick={() => setBulk('status')}>
                 Đổi trạng thái
               </Button>
@@ -386,7 +415,7 @@ export default function MatchesPage() {
       )}
 
       {filters.view === 'table' && (
-        <MatchTableView {...viewProps} selected={selected} onToggle={toggle} onToggleAll={toggleAll} canEdit={canEdit} onQuickEdit={quickEdit} canAssign={can('assign')} />
+        <MatchTableView {...viewProps} selected={selected} onToggle={toggle} onToggleAll={toggleAll} canEdit={canEdit} onQuickEdit={quickEdit} canAssign={can('assign')} adBrands={ads.brands} canManageAds={isManager} />
       )}
       {filters.view === 'week' && scope.kind === 'week' && <MatchWeekView {...viewProps} weekStart={scope.week} />}
       {filters.view === 'month' && scope.kind === 'month' && <MatchMonthView {...viewProps} month={scope.month} />}
@@ -412,6 +441,7 @@ export default function MatchesPage() {
       />
       <BulkAssignModal open={bulk === 'assign'} onClose={() => setBulk(null)} matches={selectedMatches} />
       <BulkPickModal open={bulk === 'channel'} onClose={() => setBulk(null)} title={`Đổi kênh (${selectedMatches.length} trận)`} options={channelOpts} multi onSubmit={bulkChannel} />
+      <BulkAdsModal open={bulk === 'ads'} onClose={() => setBulk(null)} count={selectedMatches.length} brands={ads.brands} onSubmit={bulkAds} />
       <BulkPickModal
         open={bulk === 'status'}
         onClose={() => setBulk(null)}

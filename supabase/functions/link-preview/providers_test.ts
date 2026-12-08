@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import { detectProvider, sniffImage, youtubeId } from './providers.ts';
+import { detectProvider, isManualOnlyHost, resolveThumbnail, sniffImage, youtubeId } from './providers.ts';
 
 Deno.test('sniffImage detects jpeg/png/webp and rejects gif/other', () => {
   assertEquals(sniffImage(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))?.contentType, 'image/jpeg');
@@ -40,10 +40,20 @@ Deno.test('detectProvider', () => {
   assertEquals(detectProvider('example.com'), 'generic');
 });
 
-import { graphVersion } from './providers.ts';
+Deno.test('manual-only hosts: facebook/instagram/threads', () => {
+  for (const h of ['www.facebook.com', 'fb.watch', 'www.instagram.com', 'www.threads.net', 'threads.com']) {
+    assertEquals(isManualOnlyHost(h), true, h);
+  }
+  assertEquals(isManualOnlyHost('www.youtube.com'), false);
+  assertEquals(isManualOnlyHost('www.tiktok.com'), false);
+});
 
-Deno.test('graphVersion defaults and validates', () => {
-  assertEquals(graphVersion(undefined), 'v21.0');
-  assertEquals(graphVersion('v22.0'), 'v22.0');
-  assertEquals(graphVersion('../x'), 'v21.0');
+Deno.test('resolveThumbnail refuses manual-only providers without fetching', async () => {
+  let err = '';
+  try {
+    await resolveThumbnail('https://www.facebook.com/x/videos/1', { allowGeneric: false });
+  } catch (e) {
+    err = (e as { code?: string }).code ?? '';
+  }
+  assertEquals(err, 'manual_only');
 });

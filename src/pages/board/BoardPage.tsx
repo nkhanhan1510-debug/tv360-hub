@@ -1,3 +1,4 @@
+import { MatchAdMarks } from './MatchAdMarks';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -453,6 +454,7 @@ function DiffView({
         {m && <CompetitionBadge competition={comps.get(m.competitionId)} />}
         <span className="text-xs tabular-nums text-fg-muted">{m && formatVN(m.startAt, 'EEEEEE dd/MM HH:mm')}</span>
         <span className="text-sm">{m?.title}</span>
+        {m && <MatchAdMarks match={m} />}
         {a.overrideReason && <Badge variant="danger">Ghi đè: {a.overrideReason}</Badge>}
         {sign === '−' && <Badge variant="outline">{a.status === 'reassigned' ? 'Đổi người' : 'Gỡ'}</Badge>}
       </div>

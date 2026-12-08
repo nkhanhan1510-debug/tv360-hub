@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, LayoutGrid, List, Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/auth';
@@ -62,6 +62,16 @@ export default function PostersPage() {
     for (const l of links) if (l.ownerType === 'poster') m.set(l.ownerId, [...(m.get(l.ownerId) ?? []), l]);
     return m;
   }, [links]);
+
+  const deepId = params.get('id');
+  useEffect(() => {
+    if (!deepId) return;
+    const p = posters.find((x) => x.id === deepId);
+    if (p) {
+      setEditing(p);
+      setFormOpen(true);
+    }
+  }, [deepId, posters]);
 
   const openForm = (p: Poster | null) => {
     setEditing(p);

@@ -27,6 +27,7 @@ import {
   type Range,
   type TaskStatRow,
 } from './aggregations';
+import { adNames, exclusiveLabel } from './adColumns';
 import { ReportSection, type Column } from './ReportSection';
 
 type Mode = 'week' | 'month' | 'custom';
@@ -80,6 +81,9 @@ const taskRows = (list: TaskStatRow[]): Row[] =>
 
 export default function ReportsPage() {
   const matches = useCollection('matches');
+  const adBrands = useCollection('adBrands');
+  const matchAds = useCollection('matchAdBrands');
+  const matchById = useMemo(() => new Map(matches.map((m) => [m.id, m])), [matches]);
   const assignments = useCollection('assignments');
   const staff = useCollection('staff');
   const competitions = useCollection('competitions');
@@ -218,10 +222,12 @@ export default function ReportsPage() {
     { key: 'date', label: 'Ngày' },
     { key: 'time', label: 'Giờ bắt đầu' },
     { key: 'title', label: 'Trận' },
+    { key: 'exclusive', label: 'Độc quyền' },
+    { key: 'ads', label: 'Quảng cáo' },
     { key: 'hours', label: 'Số giờ', align: 'right' },
   ];
   const nightRows: Row[] = night.flatMap((r) =>
-    r.shifts.map((s) => ({ name: r.name, date: formatVN(s.startAt, 'EEEEEE dd/MM/yyyy'), time: formatVN(s.startAt, 'HH:mm'), title: s.title, hours: s.hours })),
+    r.shifts.map((s) => ({ name: r.name, date: formatVN(s.startAt, 'EEEEEE dd/MM/yyyy'), time: formatVN(s.startAt, 'HH:mm'), title: s.title, exclusive: exclusiveLabel(matchById.get(s.matchId)?.isExclusive), ads: adNames('match', s.matchId, matchAds, adBrands), hours: s.hours })),
   );
   const nightSumCols: Column[] = [
     { key: 'name', label: 'Thành viên' },

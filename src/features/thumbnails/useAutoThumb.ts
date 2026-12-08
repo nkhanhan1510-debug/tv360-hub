@@ -8,9 +8,10 @@ export function useAutoThumb() {
   const run = useCallback(async (link: ContentLink, force = false) => {
     setBusy(true);
     try {
-      await fetchPreview(link, { force });
+      return await fetchPreview(link, { force });
     } catch (e) {
       console.error('[thumbnails] fetch failed', e);
+      return { manualOnly: false };
     } finally {
       setBusy(false);
     }

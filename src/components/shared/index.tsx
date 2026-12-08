@@ -256,3 +256,4 @@ export const normalizeVN = (s: string) =>
 
 export { CompetitionAvatar } from './CompetitionAvatar';
 export type { CompetitionAvatarSize } from './CompetitionAvatar';
+export { PasteImageButton } from './PasteImageButton';
