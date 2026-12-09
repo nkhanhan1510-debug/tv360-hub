@@ -12,7 +12,7 @@ import { TASKS_ENABLED } from '@/lib/features';
 import { HIGHLIGHT_STATUS_LABEL, MATCH_LINK_SLOT_LIST, expectedPlatform, highlightStatus, isHot } from '@/features/highlights';
 import { findMergeCandidates, ignoreSyncKey, mergeMatches } from '@/features/scheduleSync';
 import type { MatchPriority } from '@/types';
-import { AdBadges, AdBrandPicker, ExclusiveBadge, setBrands } from '@/features/ads';
+import { AdBadges, AdBrandSelect, ExclusiveBadge, setBrands } from '@/features/ads';
 import type { AdBrand } from '@/types';
 import { AdLinkModal } from './AdLinkModal';
 import { LinksPanel } from './LinksPanel';
@@ -232,7 +232,9 @@ export function MatchDetailDrawer({ matchId, onClose, onEdit, onClone }: MatchDe
           {match.note && <Row k="Ghi chú">{match.note}</Row>}
           <Row k="Quảng cáo">
             <div className="space-y-1">
-              {isManager && <AdBrandPicker brands={ads.brands} value={ads.idsByMatch.get(match.id) ?? []} onChange={(ids) => setBrands('match', match.id, ids)} />}
+              {isManager && (
+                <AdBrandSelect brands={ads.brands} value={ads.idsByMatch.get(match.id) ?? []} onChange={(ids) => setBrands('match', match.id, ids)} manageHref="/admin/catalog?tab=adBrands" />
+              )}
               <AdBadges brands={ads.byMatch.get(match.id) ?? []} canEdit={isManager} onAddLink={setLinkBrand} />
               {!isManager && !ads.byMatch.get(match.id)?.length && '—'}
             </div>

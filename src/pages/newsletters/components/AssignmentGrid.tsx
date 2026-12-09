@@ -9,7 +9,7 @@ import { checkStaffSlot } from '@/lib/conflicts';
 import { cn } from '@/lib/cn';
 import { formatVN, fromLocalInput, weekDays } from '@/lib/time';
 import type { DateStr, Newsletter, NewsletterTask, NewsletterTaskKind } from '@/types';
-import { AdBadges, AdBrandPicker, brandsFor, setBrands } from '@/features/ads';
+import { AdBadges, AdBrandSelect, brandsFor, setBrands } from '@/features/ads';
 import { assignedCount, byTime, canEditNewsletters, setTaskStaff, STAFF_NONE_LABEL, TASK_LABEL } from '../lib';
 
 interface Props {
@@ -270,9 +270,9 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
                     </td>
                     <td className="min-w-[160px] px-2 py-1">
                       {canEditAds ? (
-                        <AdBrandPicker brands={adBrands} value={brandsFor('newsletter', n.id, nlAds, adBrands).map((b) => b.id)} onChange={(ids) => setBrands('newsletter', n.id, ids)} />
+                        <AdBrandSelect brands={adBrands} value={brandsFor('newsletter', n.id, nlAds, adBrands).map((b) => b.id)} onChange={(ids) => setBrands('newsletter', n.id, ids)} manageHref="/admin/catalog?tab=adBrands" />
                       ) : (
-                        <AdBadges brands={brandsFor('newsletter', n.id, nlAds, adBrands)} />
+                        <AdBadges brands={brandsFor('newsletter', n.id, nlAds, adBrands)} max={2} />
                       )}
                     </td>
                     <td className="px-2 py-1">

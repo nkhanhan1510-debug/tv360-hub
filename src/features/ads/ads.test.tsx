@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { db, loadAll } from '@/data/store';
 import { clearLocalStorage } from '@/data/localAdapter';
 import type { AdBrand } from '@/types';
-import { AdBadges, AdBrandPicker, ExclusiveBadge, brandsFor, setBrands } from './index';
+import { AdBadges, AdBrandPicker, AdBrandSelect, ExclusiveBadge, brandOptions, brandsFor, setBrands } from './index';
 
 const brand = (id: string, name: string, tvcUrl: string | null = null, isActive = true): AdBrand => ({ id, name, tvcUrl, isActive, sortOrder: 0, createdAt: '', updatedAt: '' });
 
@@ -66,5 +66,46 @@ describe('AdBrandPicker / ExclusiveBadge', () => {
   it('renders ĐỘC QUYỀN', () => {
     render(<ExclusiveBadge />);
     expect(screen.getByText('ĐỘC QUYỀN')).toBeTruthy();
+  });
+});
+
+describe('AdBrandSelect (dropdown)', () => {
+  const many = ['Hoàng Hà Mobile', 'Pencco', 'US Kolor', 'Kobler', 'Đất Xanh', 'Vinamilk', 'Sữa Mộc Châu'].map((n, i) => brand(String(i), n));
+
+  it('closed by default: trigger shows a summary, no checkboxes rendered', () => {
+    render(<AdBrandSelect brands={many} value={[]} onChange={() => {}} />);
+    expect(screen.getByRole('button', { name: /Chọn QC/ })).toBeTruthy();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
+  it('summary = first name +N', () => {
+    render(<AdBrandSelect brands={many} value={['1', '3']} onChange={() => {}} />);
+    expect(screen.getByRole('button', { name: /Pencco \+1/ })).toBeTruthy();
+  });
+
+  it('opens, searches without diacritics, toggles, clears, closes on Escape', () => {
+    const onChange = vi.fn();
+    render(<AdBrandSelect brands={many} value={['1']} onChange={onChange} manageHref="/admin/catalog?tab=adBrands" />);
+    fireEvent.click(screen.getByRole('button', { name: /Pencco/ }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+    fireEvent.change(screen.getByLabelText('Tìm nhãn hàng'), { target: { value: 'dat xanh' } });
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Đất Xanh' }));
+    expect(onChange).toHaveBeenLastCalledWith(['1', '4']);
+    fireEvent.click(screen.getByText('Bỏ chọn tất cả'));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(screen.getByText('Quản lý nhãn hàng…').getAttribute('href')).toBe('/admin/catalog?tab=adBrands');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
+  it('brandOptions: selected first, inactive only when selected', () => {
+    const list = [brand('a', 'A'), brand('b', 'B'), brand('c', 'C', null, false), brand('d', 'D', null, false)];
+    expect(brandOptions(list, ['b', 'c']).map((b) => b.id)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('AdBadges max shows +N', () => {
+    render(<AdBadges brands={many.slice(0, 4)} max={2} />);
+    expect(screen.getByText('+2').getAttribute('title')).toBe('US Kolor, Kobler');
   });
 });

@@ -4,7 +4,7 @@ import { ConflictBadge } from '@/components/shared';
 import { Button, Modal, Select, Table, TBody, TD, TH, THead, TR, Textarea, useToast } from '@/components/ui';
 import { db, useCollection } from '@/data';
 import { formatVN } from '@/lib/time';
-import { AdBrandPicker } from '@/features/ads';
+import { AdBrandList } from '@/features/ads';
 import type { AdBrand, Assignment, ID, Match } from '@/types';
 import { assignStaff, checkFor, mainRoleId } from '../lib/ops';
 
@@ -261,7 +261,7 @@ export function BulkAdsModal({
       }
     >
       <div className="space-y-3">
-        <AdBrandPicker brands={brands} value={values} onChange={setValues} />
+        <AdBrandList brands={brands} value={values} onChange={setValues} className="rounded-lg border border-border p-2" />
         <Select
           label="Cách áp dụng"
           value={mode}

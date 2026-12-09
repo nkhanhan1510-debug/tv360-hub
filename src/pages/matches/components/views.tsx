@@ -7,7 +7,7 @@ import { indexMergeCandidates } from '@/features/scheduleSync';
 import { Badge, EmptyState, Table, TBody, TD, TH, THead, Tooltip, TR } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { addDaysStr, formatVN, localDateStr, nightLabel, weekdayVN, weekDays, weekStart } from '@/lib/time';
-import { AdBadges, AdBrandPicker, ExclusiveBadge, setBrands } from '@/features/ads';
+import { AdBadges, AdBrandSelect, ExclusiveBadge, setBrands } from '@/features/ads';
 import type { AdBrand, ID, Match } from '@/types';
 import { AdLinkModal } from './AdLinkModal';
 import { MATCH_STATUS_LABEL } from '@/types';
@@ -244,15 +244,19 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                   </button>
                 )}
               </TD>
-              <TD className="min-w-[160px]">
-                {canManageAds ? (
-                  <AdBrandPicker
-                    brands={adBrands}
-                    value={(adsByMatch?.get(m.id) ?? []).map((b) => b.id)}
-                    onChange={(ids) => setBrands('match', m.id, ids)}
-                  />
-                ) : null}
-                <AdBadges brands={adsByMatch?.get(m.id) ?? []} canEdit={canManageAds} onAddLink={setLinkBrand} />
+              <TD className="min-w-[150px]">
+                <div className="flex flex-col items-start gap-1">
+                  {canManageAds && (
+                    <AdBrandSelect
+                      brands={adBrands}
+                      value={(adsByMatch?.get(m.id) ?? []).map((b) => b.id)}
+                      onChange={(ids) => setBrands('match', m.id, ids)}
+                      manageHref="/admin/catalog?tab=adBrands"
+                    />
+                  )}
+                  <AdBadges brands={adsByMatch?.get(m.id) ?? []} canEdit={canManageAds} onAddLink={setLinkBrand} max={2} />
+                  {!canManageAds && !adsByMatch?.get(m.id)?.length && <span className="text-fg-muted">—</span>}
+                </div>
               </TD>
               {hlRoles.map((r) => (
                 <TD key={r.code}>
