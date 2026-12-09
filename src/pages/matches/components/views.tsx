@@ -9,7 +9,6 @@ import { cn } from '@/lib/cn';
 import { addDaysStr, formatVN, localDateStr, nightLabel, weekdayVN, weekDays, weekStart } from '@/lib/time';
 import { AdBadges, AdBrandSelect, ExclusiveBadge, setBrands } from '@/features/ads';
 import type { AdBrand, ID, Match } from '@/types';
-import { AdLinkModal } from './AdLinkModal';
 import { MATCH_STATUS_LABEL } from '@/types';
 import { addMonths, monthStartStr, type DateScope } from '../lib/filters';
 import { HotBadge } from './HotBadge';
@@ -88,7 +87,6 @@ function sheetHint(m: Match): string {
 }
 
 export function MatchTableView({ matches, meta, lookups, onOpen, selected, onToggle, onToggleAll, canEdit, onQuickEdit, canAssign = false, adsByMatch, adBrands = [], canManageAds = false }: TableViewProps) {
-  const [linkBrand, setLinkBrand] = useState<AdBrand | null>(null);
   const roleRows = useCollection('assignmentRoles');
   const staffRows = useCollection('staff');
   const allMatches = useCollection('matches');
@@ -254,7 +252,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                       manageHref="/admin/catalog?tab=adBrands"
                     />
                   )}
-                  <AdBadges brands={adsByMatch?.get(m.id) ?? []} canEdit={canManageAds} onAddLink={setLinkBrand} max={2} />
+                  <AdBadges brands={adsByMatch?.get(m.id) ?? []} max={2} />
                   {!canManageAds && !adsByMatch?.get(m.id)?.length && <span className="text-fg-muted">—</span>}
                 </div>
               </TD>
@@ -279,7 +277,6 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
         })}
       </TBody>
       </Table>
-      <AdLinkModal brand={linkBrand} onClose={() => setLinkBrand(null)} />
     </>
   );
 }
