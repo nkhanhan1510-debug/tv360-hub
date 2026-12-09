@@ -130,8 +130,17 @@ export function AdBrandSelect({ brands, value, onChange, disabled, manageHref, c
     setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: up ? r.top - 4 : r.bottom + 4, up });
   }, []);
 
+  // Re-anchor after every change: ticking a brand can resize the row and move the trigger.
   useLayoutEffect(() => {
     if (open) place();
+  }, [open, place, value]);
+
+  useEffect(() => {
+    if (!open || !btn.current || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => place());
+    ro.observe(btn.current);
+    if (btn.current.offsetParent) ro.observe(btn.current.offsetParent);
+    return () => ro.disconnect();
   }, [open, place]);
 
   useEffect(() => {
