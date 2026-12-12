@@ -2,7 +2,7 @@ import { TASKS_ENABLED } from '@/lib/features';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Bell, BellRing, Database, Download, Moon, Palette, Plug, RotateCcw, Save, Settings2, Sun, Upload } from 'lucide-react';
-import { db, isSupabaseMode, useSettings } from '@/data';
+import { db, isSupabaseMode, useCollection, useSettings } from '@/data';
 import { useAuth } from '@/auth';
 import { setTheme, useTheme } from '@/layout/theme';
 import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Checkbox, Input, PageHeader, Select, Switch, Tabs, useConfirm, useToast } from '@/components/ui';
@@ -22,7 +22,7 @@ import {
 } from '@/features/reminders';
 import { SheetAliasesCard } from './SheetAliasesCard';
 import { RetentionCard } from './RetentionCard';
-import { DEFAULT_SHIFT_MINUTES, MAX_SLOTS, normalizeSlots, validateNewsletterSettings, type NewsletterSettingsForm } from './lib/newsletterSettings';
+import { DEFAULT_SHIFT_MINUTES, MAX_CORE_STAFF, MAX_SLOTS, normalizeSlots, validateNewsletterSettings, type NewsletterSettingsForm } from './lib/newsletterSettings';
 import { buildBackup, parseBackup, restoreBackup, type ParsedBackup } from './lib/backup';
 
 type Tab = 'general' | 'notifications' | 'appearance' | 'data' | 'integrations';
@@ -102,7 +102,7 @@ function GeneralTab() {
   const saved = useMemo(() => pick(settings), [settings]);
   const nlSaved = useMemo<NewsletterSettingsForm>(() => {
     const n = settings.newsletter ?? DEFAULT_SETTINGS.newsletter;
-    return { defaultSlots: [...(n?.defaultSlots ?? [])], durationMin: n?.durationMin ?? 60, shiftMinutes: n?.shiftMinutes ?? DEFAULT_SHIFT_MINUTES };
+    return { defaultSlots: [...(n?.defaultSlots ?? [])], durationMin: n?.durationMin ?? 60, shiftMinutes: n?.shiftMinutes ?? DEFAULT_SHIFT_MINUTES, coreStaffIds: [...(n?.coreStaffIds ?? [])] };
   }, [settings.newsletter]);
   const [nl, setNl] = useState<NewsletterSettingsForm>(nlSaved);
   const dirty = JSON.stringify(form) !== JSON.stringify(saved) || JSON.stringify(nl) !== JSON.stringify(nlSaved);
@@ -124,7 +124,7 @@ function GeneralTab() {
 
   const save = () => {
     if (hasErr) return toast.error('Vui lòng sửa các trường không hợp lệ');
-    db.updateSettings({ ...form, newsletter: { defaultSlots: normalizeSlots(nl.defaultSlots), durationMin: nl.durationMin, shiftMinutes: nl.shiftMinutes } });
+    db.updateSettings({ ...form, newsletter: { defaultSlots: normalizeSlots(nl.defaultSlots), durationMin: nl.durationMin, shiftMinutes: nl.shiftMinutes, coreStaffIds: nl.coreStaffIds } });
     toast.success('Đã lưu cài đặt');
   };
 
@@ -244,7 +244,7 @@ function GeneralTab() {
 interface NewsletterGroupProps {
   value: NewsletterSettingsForm;
   onChange: (v: NewsletterSettingsForm) => void;
-  errors: { slots?: string; durationMin?: string; shiftMinutes?: string };
+  errors: { slots?: string; durationMin?: string; shiftMinutes?: string; coreStaff?: string };
   readOnly: boolean;
 }
 
@@ -252,6 +252,10 @@ function NewsletterGroup({ value, onChange, errors, readOnly }: NewsletterGroupP
   const setSlot = (i: number, v: string) => onChange({ ...value, defaultSlots: value.defaultSlots.map((s, j) => (j === i ? v : s)) });
   const remove = (i: number) => onChange({ ...value, defaultSlots: value.defaultSlots.filter((_, j) => j !== i) });
   const add = () => onChange({ ...value, defaultSlots: [...value.defaultSlots, '12:00'] });
+  const staff = useCollection('staff');
+  const active = staff.filter((s) => s.status !== 'left' || value.coreStaffIds.includes(s.id));
+  const toggleCore = (id: string, on: boolean) =>
+    onChange({ ...value, coreStaffIds: on ? [...value.coreStaffIds, id] : value.coreStaffIds.filter((x) => x !== id) });
   return (
     <section>
       <h4 className="mb-2 text-sm font-semibold">Bản tin</h4>
@@ -297,6 +301,27 @@ function NewsletterGroup({ value, onChange, errors, readOnly }: NewsletterGroupP
       </div>
       <p className="mt-1 text-xs text-fg-muted">Ca = [giờ bản tin − N phút, giờ bản tin]. Ví dụ bản tin 07:00, N = 60 thì ca là 06:00–07:00.</p>
       <p className="mt-1 text-xs text-fg-muted">Thay đổi chỉ áp dụng cho những ngày chưa được tạo bản tin.</p>
+      <div className="mt-4">
+        <p className="text-xs font-medium">Nhân sự bản tin chính</p>
+        <p className="mb-1 text-xs text-fg-muted">
+          Hiện sẵn ô tick ở 4 đầu việc (Viết, Đọc, Dựng bản ngang, Dựng bản dọc). Người khác chọn qua nút "Thêm". Tối đa {MAX_CORE_STAFF} người.
+        </p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {active.map((s) => {
+            const on = value.coreStaffIds.includes(s.id);
+            return (
+              <Checkbox
+                key={s.id}
+                label={s.displayName}
+                checked={on}
+                disabled={readOnly || (!on && value.coreStaffIds.length >= MAX_CORE_STAFF)}
+                onChange={(e) => toggleCore(s.id, e.target.checked)}
+              />
+            );
+          })}
+        </div>
+        {errors.coreStaff && <p className="text-xs text-red-500">{errors.coreStaff}</p>}
+      </div>
     </section>
   );
 }
