@@ -65,7 +65,7 @@ export function setTaskStaff(newsletterId: string, kind: NewsletterTaskKind, sta
     const date = db.list('newsletters').find((n) => n.id === newsletterId)?.date;
     if (!date || staffId === null) return false;
     void ensureDays([date], true).then(() => {
-      const t = db.list('newsletterTasks').find((x) => x.newsletterId === newsletterId && x.kind === kind);
+      const t = primaryTask(db.list('newsletterTasks').filter((x) => x.newsletterId === newsletterId), kind);
       if (t && (t.staffId ?? null) !== staffId) {
         const prev = t.staffId;
         db.update('newsletterTasks', t.id, { staffId, doneAt: null, doneBy: null });
@@ -78,6 +78,68 @@ export function setTaskStaff(newsletterId: string, kind: NewsletterTaskKind, sta
   db.insert('newsletterTasks', { newsletterId, kind, staffId, doneAt: null, doneBy: null });
   recheckAffected(null, staffId);
   return true;
+}
+
+/** Max people per newsletter role (primary + extras). */
+export const MAX_STAFF_PER_TASK = 3;
+
+const seqOf = (t: NewsletterTask) => t.seq ?? 0;
+
+/** Rows of one role, primary first. */
+export function tasksOfKind(tasks: readonly NewsletterTask[] | undefined, kind: NewsletterTaskKind): NewsletterTask[] {
+  return (tasks ?? []).filter((t) => t.kind === kind).sort((a, b) => seqOf(a) - seqOf(b));
+}
+
+/** The primary row (seq 0) of a role. */
+export const primaryTask = (tasks: readonly NewsletterTask[] | undefined, kind: NewsletterTaskKind): NewsletterTask | undefined =>
+  tasksOfKind(tasks, kind).find((t) => seqOf(t) === 0);
+
+/** Extra rows (seq 1..2) of a role. */
+export const extraTasks = (tasks: readonly NewsletterTask[] | undefined, kind: NewsletterTaskKind): NewsletterTask[] =>
+  tasksOfKind(tasks, kind).filter((t) => seqOf(t) > 0);
+
+/** Add one more person to a role (uses the first free seq 1..2). Returns false if full or already in the role. */
+export function addTaskStaff(newsletterId: string, kind: NewsletterTaskKind, staffId: string, tasksOfNewsletter: readonly NewsletterTask[] | undefined): boolean {
+  const rows = tasksOfKind(tasksOfNewsletter, kind);
+  if (rows.some((t) => t.staffId === staffId)) return false;
+  const used = new Set(rows.map(seqOf));
+  const seq = [1, 2].find((s) => !used.has(s));
+  if (seq === undefined) return false;
+  db.insert('newsletterTasks', { newsletterId, kind, seq, staffId, doneAt: null, doneBy: null });
+  recheckAffected(staffId);
+  return true;
+}
+
+/** Remove an extra person (seq > 0) from a role. The primary row is never deleted (set it to null instead). */
+export function removeExtraTask(task: NewsletterTask): boolean {
+  if (seqOf(task) === 0) return false;
+  db.remove('newsletterTasks', task.id);
+  recheckAffected(task.staffId);
+  return true;
+}
+
+/**
+ * Tick/untick one person in a role. Ticking fills the primary row first, then extras (max 3).
+ * Unticking the primary person promotes the first extra person to primary.
+ */
+export function setRoleStaff(newsletterId: string, kind: NewsletterTaskKind, staffId: string, on: boolean, tasksOfNewsletter: readonly NewsletterTask[] | undefined): boolean {
+  const rows = tasksOfKind(tasksOfNewsletter, kind);
+  const primary = rows.find((t) => seqOf(t) === 0);
+  const row = rows.find((t) => t.staffId === staffId);
+  if (on) {
+    if (row) return false;
+    if (!primary?.staffId) return setTaskStaff(newsletterId, kind, staffId, primary);
+    return addTaskStaff(newsletterId, kind, staffId, tasksOfNewsletter);
+  }
+  if (!row) return false;
+  if (seqOf(row) > 0) return removeExtraTask(row);
+  const next = rows.find((t) => seqOf(t) > 0 && t.staffId);
+  if (next?.staffId) {
+    setTaskStaff(newsletterId, kind, next.staffId, primary);
+    removeExtraTask(next);
+    return true;
+  }
+  return setTaskStaff(newsletterId, kind, null, primary);
 }
 
 /** Number of the 4 roles with a person assigned. */
