@@ -454,6 +454,8 @@ export type NewsletterTaskKind = 'script' | 'voice' | 'edit_h' | 'edit_v';
 export interface NewsletterTask extends BaseEntity {
   newsletterId: ID;
   kind: NewsletterTaskKind;
+  /** 0 = primary person of the role, 1..2 = extra people (max 3 per role). Missing = 0. */
+  seq?: number;
   staffId?: ID | null;
   doneAt?: ISODate | null;
   doneBy?: ID | null;
@@ -474,6 +476,8 @@ export interface NewsletterSettings {
   durationMin: number;
   /** Workload shift for a newsletter task = [time − shiftMinutes, time]. Default 60. */
   shiftMinutes?: number;
+  /** Main newsletter staff, shown as checkboxes in every role (others via "Thêm"). */
+  coreStaffIds?: string[];
 }
 
 export interface ScheduleSyncState {

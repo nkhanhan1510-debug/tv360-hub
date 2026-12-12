@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
 import { isManagerRole, useAuth } from '@/auth';
 import { useSearchParams } from 'react-router-dom';
 import { Badge, Button, Checkbox, useToast } from '@/components/ui';
@@ -10,7 +9,8 @@ import { cn } from '@/lib/cn';
 import { formatVN, fromLocalInput, weekDays } from '@/lib/time';
 import type { DateStr, Newsletter, NewsletterTask, NewsletterTaskKind } from '@/types';
 import { AdBadges, AdBrandSelect, brandsFor, setBrands } from '@/features/ads';
-import { assignedCount, byTime, canEditNewsletters, setTaskStaff, STAFF_NONE_LABEL, TASK_LABEL } from '../lib';
+import { assignedCount, byTime, canEditNewsletters, primaryTask, setTaskStaff, STAFF_NONE_LABEL, TASK_LABEL, tasksOfKind } from '../lib';
+import { RoleStaffPicker } from './RoleStaffPicker';
 
 interface Props {
   weekStartDate: DateStr;
@@ -71,6 +71,9 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
   const staffMap = useMemo(() => new Map(staff.map((s) => [s.id, s.displayName])), [staff]);
   const typeMap = useMemo(() => new Map(types.map((t) => [t.id, t.name])), [types]);
   const options = useMemo(() => staff.filter((s) => s.status !== 'left'), [staff]);
+  const pickerAll = useMemo(() => options.map((s) => ({ id: s.id, name: s.displayName })), [options]);
+  const coreIds = settings.newsletter?.coreStaffIds;
+  const pickerCore = useMemo(() => (coreIds ?? []).map((id) => pickerAll.find((s) => s.id === id)).filter((s): s is { id: string; name: string } => !!s), [coreIds, pickerAll]);
   const rows = useMemo(() => {
     const set = new Set(days);
     return newsletters
@@ -137,7 +140,7 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
     const target = bulkStaff || null;
     const picked = rows.filter((r) => selectedIds.includes(r.id));
     let changed = 0;
-    for (const n of picked) if (setTaskStaff(n.id, bulkKind, target, tasksByNl.get(n.id)?.find((t) => t.kind === bulkKind))) changed += 1;
+    for (const n of picked) if (setTaskStaff(n.id, bulkKind, target, primaryTask(tasksByNl.get(n.id), bulkKind))) changed += 1;
     if (changed === 0) toast.info('Không có thay đổi');
     else if (target === null) toast.success(`Đã bỏ phân công ${changed} dòng`);
     else toast.success(`Đã phân công ${changed} bản tin`);
@@ -145,35 +148,24 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
   };
 
   const cell = (n: Newsletter, kind: NewsletterTaskKind) => {
-    const task = tasksByNl.get(n.id)?.find((t) => t.kind === kind);
-    const published = n.status === 'published';
-    const missing = !task?.staffId && !published;
-    const name = task?.staffId ? staffMap.get(task.staffId) : undefined;
-    if (!canEdit)
-      return <span className={cn('text-xs', missing ? 'font-medium text-danger' : name ? '' : 'text-fg-muted')}>{name ?? (missing ? 'Thiếu' : '—')}</span>;
-    const warn = task ? issuesFor.get(task.id) : undefined;
+    const all = tasksByNl.get(n.id);
+    const people = tasksOfKind(all, kind).filter((t) => t.staffId);
+    const missing = people.length === 0 && n.status !== 'published';
+    if (!canEdit) {
+      const names = people.map((t) => staffMap.get(t.staffId as string) ?? '?');
+      return <span className={cn('text-xs', missing ? 'font-medium text-danger' : names.length ? '' : 'text-fg-muted')}>{names.length ? names.join(', ') : missing ? 'Thiếu' : '—'}</span>;
+    }
     return (
-      <div className="flex min-w-[120px] items-center gap-1">
-        <select
-          aria-label={`Người ${TASK_LABEL[kind]} – ${n.time} ${formatVN(fromLocalInput(n.date, n.time), 'EEEE')} ${n.date}`}
-          className={cn('field h-7 w-full px-1 text-xs', missing && 'border-danger bg-red-50')}
-          value={task?.staffId ?? ''}
-          onChange={(e) => setTaskStaff(n.id, kind, e.target.value || null, task)}
-        >
-          <option value="">{STAFF_NONE_LABEL}</option>
-          {options.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.displayName}
-            </option>
-          ))}
-        </select>
-        {missing && <span className="text-[10px] font-medium text-danger">Thiếu</span>}
-        {warn && (
-          <span title={warn} role="img" aria-label={`Cảnh báo: ${warn}`} className="text-warning">
-            <AlertTriangle size={14} />
-          </span>
-        )}
-      </div>
+      <RoleStaffPicker
+        newsletterId={n.id}
+        kind={kind}
+        tasks={all}
+        core={pickerCore}
+        all={pickerAll}
+        warnings={issuesFor}
+        label={`${TASK_LABEL[kind]} – ${n.time} ${formatVN(fromLocalInput(n.date, n.time), 'EEEE')} ${n.date}`}
+        missing={missing}
+      />
     );
   };
 
