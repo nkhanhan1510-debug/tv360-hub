@@ -121,6 +121,17 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
     return m;
   }, [rows, tasksByNl, busySlots, newsletters, tasks, durationMin, matches, assignments, settings.maxParallelMatches, shiftMinutes]);
 
+  /** Rows grouped by date (one block per day, one line per newsletter/buổi). */
+  const dayGroups = useMemo(() => {
+    const m = new Map<string, Newsletter[]>();
+    for (const n of rows) {
+      const l = m.get(n.date);
+      if (l) l.push(n);
+      else m.set(n.date, [n]);
+    }
+    return [...m.entries()];
+  }, [rows]);
+
   const emptyDays = useMemo(() => {
     const have = new Set(rows.map((r) => r.date));
     return days.filter((d) => !have.has(d)).length;
@@ -226,7 +237,7 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
                     <input type="checkbox" aria-label="Chọn tất cả" checked={allChecked} onChange={toggleAll} />
                   </th>
                 )}
-                {['Ngày', 'Thứ', 'Giờ', 'Loại bản tin', 'Tiêu đề', 'Trạng thái', 'Quảng cáo', 'Phụ trách'].map((h) => (
+                {['Ngày', 'Buổi', 'Loại bản tin', 'Tiêu đề', 'Trạng thái', 'Quảng cáo', 'Phụ trách'].map((h) => (
                   <th key={h} scope="col" className="px-2 py-2">{h}</th>
                 ))}
                 {NEWSLETTER_TASK_KINDS.map((k) => (
@@ -234,49 +245,57 @@ export function AssignmentGrid({ weekStartDate, onOpenDay }: Props) {
                 ))}
               </tr>
             </thead>
-            <tbody>
-              {rows.map((n) => {
-                const at = fromLocalInput(n.date, n.time);
-                return (
-                  <tr key={n.id} data-testid="assignment-row" className="border-b border-border last:border-0">
-                    {canEdit && (
-                      <td className="px-2 py-1">
-                        <Checkbox aria-label={`Chọn bản tin ${n.time} ${formatVN(at, 'EEEE')} ${n.date}`} checked={selected.has(n.id)} onChange={() => toggle(n.id)} />
-                      </td>
-                    )}
-                    <td className="whitespace-nowrap px-2 py-1">
-                      <button type="button" className="hover:underline" onClick={() => onOpenDay(n.date)}>
-                        {formatVN(at, 'dd/MM/yyyy')}
-                      </button>
-                    </td>
-                    <td className="whitespace-nowrap px-2 py-1">{formatVN(at, 'EEEE')}</td>
-                    <td className="whitespace-nowrap px-2 py-1">{n.time}</td>
-                    <td className="px-2 py-1">{n.typeId ? (typeMap.get(n.typeId) ?? '—') : '—'}</td>
-                    <td className="px-2 py-1">
-                      <button type="button" className="text-left hover:underline" onClick={() => onOpenDay(n.date)}>
-                        {n.title || '—'}
-                      </button>
-                    </td>
-                    <td className="px-2 py-1">
-                      <Badge variant={n.status === 'published' ? 'success' : 'default'}>{n.status === 'published' ? 'Đã public' : 'Nháp'}</Badge>
-                    </td>
-                    <td className="min-w-[160px] px-2 py-1">
-                      {canEditAds ? (
-                        <AdBrandSelect brands={adBrands} value={brandsFor('newsletter', n.id, nlAds, adBrands).map((b) => b.id)} onChange={(ids) => setBrands('newsletter', n.id, ids)} manageHref="/admin/catalog?tab=adBrands" />
-                      ) : (
-                        <AdBadges brands={brandsFor('newsletter', n.id, nlAds, adBrands)} max={2} />
+            {dayGroups.map(([date, list], dayIdx) => (
+              <tbody key={date} data-testid="assignment-day" className={cn('border-b-2 border-border last:border-b-0', dayIdx % 2 === 1 && 'bg-bg-muted/40')}>
+                {list.map((n, i) => {
+                  const at = fromLocalInput(n.date, n.time);
+                  const session = n.time < '12:00' ? 'Sáng' : 'Chiều';
+                  return (
+                    <tr key={n.id} data-testid="assignment-row" className={cn(i > 0 && 'border-t border-dashed border-border')}>
+                      {canEdit && (
+                        <td className="px-2 py-1">
+                          <Checkbox aria-label={`Chọn bản tin ${n.time} ${formatVN(at, 'EEEE')} ${n.date}`} checked={selected.has(n.id)} onChange={() => toggle(n.id)} />
+                        </td>
                       )}
-                    </td>
-                    <td className="px-2 py-1">
-                      <OwnerBadge count={assignedCount(tasksByNl.get(n.id))} published={n.status === 'published'} />
-                    </td>
-                    {NEWSLETTER_TASK_KINDS.map((k) => (
-                      <td key={k} className="px-1 py-1">{cell(n, k)}</td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
+                      {i === 0 && (
+                        <td rowSpan={list.length} className="whitespace-nowrap border-r border-border px-2 py-1 align-middle">
+                          <button type="button" className="text-left hover:underline" onClick={() => onOpenDay(n.date)}>
+                            <span className="block font-semibold">{formatVN(at, 'EEEE')}</span>
+                            <span className="block text-xs text-fg-muted">{formatVN(at, 'dd/MM/yyyy')}</span>
+                          </button>
+                        </td>
+                      )}
+                      <td className="whitespace-nowrap px-2 py-1">
+                        <span className="block text-xs font-medium">{session}</span>
+                        <span className="block text-xs text-fg-muted">{n.time}</span>
+                      </td>
+                      <td className="px-2 py-1">{n.typeId ? (typeMap.get(n.typeId) ?? '—') : '—'}</td>
+                      <td className="px-2 py-1">
+                        <button type="button" className="text-left hover:underline" onClick={() => onOpenDay(n.date)}>
+                          {n.title || '—'}
+                        </button>
+                      </td>
+                      <td className="px-2 py-1">
+                        <Badge variant={n.status === 'published' ? 'success' : 'default'}>{n.status === 'published' ? 'Đã public' : 'Nháp'}</Badge>
+                      </td>
+                      <td className="min-w-[160px] px-2 py-1">
+                        {canEditAds ? (
+                          <AdBrandSelect brands={adBrands} value={brandsFor('newsletter', n.id, nlAds, adBrands).map((b) => b.id)} onChange={(ids) => setBrands('newsletter', n.id, ids)} manageHref="/admin/catalog?tab=adBrands" />
+                        ) : (
+                          <AdBadges brands={brandsFor('newsletter', n.id, nlAds, adBrands)} max={2} />
+                        )}
+                      </td>
+                      <td className="px-2 py-1">
+                        <OwnerBadge count={assignedCount(tasksByNl.get(n.id))} published={n.status === 'published'} />
+                      </td>
+                      {NEWSLETTER_TASK_KINDS.map((k) => (
+                        <td key={k} className="px-1 py-1">{cell(n, k)}</td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
           </table>
         </div>
       )}
