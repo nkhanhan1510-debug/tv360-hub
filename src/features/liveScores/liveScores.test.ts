@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkCronSecret,
+  cleanSecret,
   finalChecksNeeded,
   normalizeTeam,
   pickFixture,
@@ -138,5 +140,22 @@ describe('request budget', () => {
     const k = [vn('2026-12-18T03:00:00')];
     expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 1 })).toBe(Infinity);
     expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 10, minSec: 120 })).toBe(Math.ceil((105 * 60) / 9));
+  });
+});
+
+describe('cron secret check', () => {
+  it('trims whitespace, line breaks and wrapping quotes', () => {
+    expect(cleanSecret('  abc\n')).toBe('abc');
+    expect(cleanSecret('"abc"')).toBe('abc');
+    expect(cleanSecret("'abc'")).toBe('abc');
+    expect(cleanSecret(undefined)).toBe('');
+  });
+  it('accepts the header or the body, against CRON_SECRET or PURGE_SECRET', () => {
+    expect(checkCronSecret(['abc', ''], ['abc'])).toBe(true);
+    expect(checkCronSecret(['', 'abc\r\n'], ['xyz', 'abc'])).toBe(true);
+    expect(checkCronSecret(['abc'], ['"abc" '])).toBe(true);
+    expect(checkCronSecret(['abd', 'ab'], ['abc'])).toBe(false);
+    expect(checkCronSecret(['', ''], ['abc'])).toBe(false);
+    expect(checkCronSecret(['abc'], [])).toBe(false);
   });
 });
