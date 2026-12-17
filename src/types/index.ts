@@ -520,6 +520,29 @@ export interface MatchAdBrand extends BaseEntity {
   matchId: ID;
   brandId: ID;
 }
+/**
+ * Live score of one match, written by the Edge Function `live-scores` (API-Football).
+ * One row per match. Staff only read it; a manager may set `apiFixtureId` by hand (linkMode 'manual').
+ */
+export type LiveLinkMode = 'auto' | 'manual';
+export interface MatchLiveScore extends BaseEntity {
+  matchId: ID;
+  /** API-Football fixture id */
+  apiFixtureId?: number | null;
+  linkMode: LiveLinkMode;
+  /** API-Football short status: NS, 1H, HT, 2H, ET, BT, P, SUSP, INT, FT, AET, PEN, PST, CANC, ABD, AWD, WO, LIVE, TBD */
+  statusShort?: string | null;
+  elapsed?: number | null;
+  extraTime?: number | null;
+  homeGoals?: number | null;
+  awayGoals?: number | null;
+  homePen?: number | null;
+  awayPen?: number | null;
+  homeName?: string | null;
+  awayName?: string | null;
+  /** last time the function read this fixture from the API */
+  polledAt?: ISODate | null;
+}
 export interface NewsletterAdBrand extends BaseEntity {
   newsletterId: ID;
   brandId: ID;
@@ -590,6 +613,7 @@ export interface EntityMap {
   newsletterAdBrands: NewsletterAdBrand;
   productCategories: ProductCategory;
   slotCategoryMap: SlotCategoryMap;
+  matchLiveScores: MatchLiveScore;
 }
 
 export type CollectionName = keyof EntityMap;
@@ -632,6 +656,7 @@ export const COLLECTIONS: CollectionName[] = [
   'newsletterAdBrands',
   'productCategories',
   'slotCategoryMap',
+  'matchLiveScores',
 ];
 
 /** Payload for inserts: id/createdAt/updatedAt optional (auto-filled). */
