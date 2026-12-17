@@ -21,7 +21,7 @@ import { DateRangeNav, StaffAvatar } from '@/components/shared';
 import { useAuth } from '@/auth';
 import { useCollection, useSettings } from '@/data';
 import { cn } from '@/lib/cn';
-import { addWeeksStr, dayRange, formatVN, localDateStr, matchWeekDay, matchWeekRange, matchWeekStart, weekDays, weekLabel, weekRange, weekStart, weekdayVN } from '@/lib/time';
+import { addWeeksStr, dayRange, formatVN, localDateStr, dutyDateStr, matchWeekRange, matchWeekStart, weekDays, weekLabel, weekRange, weekStart, weekdayVN } from '@/lib/time';
 import type { Match } from '@/types';
 import {
   coverageStats,
@@ -98,12 +98,12 @@ export default function DashboardPage() {
   const days = weekDays(week);
   const defaultDay = useMemo(() => {
     if (days.includes(today)) return today;
-    return days.find((d) => weekMatches.some((m) => matchWeekDay(m.startAt) === d)) ?? days[0];
+    return days.find((d) => weekMatches.some((m) => dutyDateStr(m.startAt) === d)) ?? days[0];
   }, [week, today, weekMatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   useEffect(() => setPickedDay(null), [week]);
   const day = pickedDay && days.includes(pickedDay) ? pickedDay : defaultDay;
-  const dayMatches = useMemo(() => weekMatches.filter((m) => matchWeekDay(m.startAt) === day), [weekMatches, day]);
+  const dayMatches = useMemo(() => weekMatches.filter((m) => dutyDateStr(m.startAt) === day), [weekMatches, day]);
 
   const staffMap = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff]);
   const compMap = useMemo(() => new Map(competitions.map((c) => [c.id, c])), [competitions]);
@@ -266,7 +266,7 @@ export default function DashboardPage() {
           <CardBody className="space-y-3">
             <div className="flex flex-wrap gap-1">
               {days.map((d) => {
-                const n = weekMatches.filter((m) => matchWeekDay(m.startAt) === d).length;
+                const n = weekMatches.filter((m) => dutyDateStr(m.startAt) === d).length;
                 const start = dayRange(d).start;
                 return (
                   <button

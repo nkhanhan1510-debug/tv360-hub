@@ -129,7 +129,7 @@ export function DayTimeline({
   competitions: Map<ID, Competition>;
 }) {
   const { start, end: dayEnd } = dayRange(day);
-  // a Monday-night match shown under Sunday (Sunday-night shift) extends the timeline to 06:00 next morning
+  // early-morning matches of the next day belong to this day's night shift: extend the timeline to 06:00 next morning
   const hours = matches.some((m) => new Date(m.startAt) >= dayEnd) ? 30 : 24;
   const end = new Date(start.getTime() + hours * 3_600_000);
   const span = end.getTime() - start.getTime();
