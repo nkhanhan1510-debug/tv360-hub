@@ -7,6 +7,7 @@ import { CompetitionBadge, ConflictBadge, StaffAvatar, StatusBadge } from '@/com
 import { formatVN } from '@/lib/time';
 import { checkFor, decideSwap } from './assignmentActions';
 import { useBoardContext, useOverrideFlow } from './shared';
+import { MatchTitle } from '@/features/teamLogos';
 
 /** Manager: pending / accepted shift-swap requests + recent history. */
 export function SwapRequestsPanel() {
@@ -42,7 +43,7 @@ export function SwapRequestsPanel() {
                 <CompetitionBadge competitionId={m.competitionId} />
                 <span className="text-xs tabular-nums">{formatVN(m.startAt, 'EEEEEE dd/MM HH:mm')}</span>
               </div>
-              <div className="text-sm">{m.title}</div>
+              <MatchTitle match={m} block className="text-sm" />
             </>
           ) : (
             <span className="text-fg-muted">Ca không còn</span>

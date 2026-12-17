@@ -19,6 +19,7 @@ import { AdLinkModal } from './AdLinkModal';
 import { LinksPanel } from './LinksPanel';
 import { useMatchAds } from '../lib/useMatchAds';
 import { assignStaff, deleteMatches, generateTasks, templatesFor, unassign } from '../lib/ops';
+import { MatchTitle } from '@/features/teamLogos';
 
 export interface MatchDetailDrawerProps {
   matchId: ID | null;
@@ -163,7 +164,7 @@ export function MatchDetailDrawer({ matchId, onClose, onEdit, onClone }: MatchDe
       open
       onClose={onClose}
       widthClass="w-full sm:max-w-xl"
-      title={match.title}
+      title={<MatchTitle match={match} size="md" />}
       description={`${weekdayLongVN(match.startAt)}, ${formatVN(match.startAt, "dd/MM/yyyy 'lúc' HH:mm")}`}
       footer={
         can('editMatch') ? (

@@ -14,6 +14,7 @@ import { formatVN, nightLabel } from '@/lib/time';
 import type { ConflictLevel, Competition, Match } from '@/types';
 import type { ConflictResult } from '@/lib/conflicts';
 import type { ActionResult, BoardContext, OverrideInput } from './assignmentActions';
+import { MatchTitle } from '@/features/teamLogos';
 
 /** Reactive BoardContext (re-computed when any relevant collection changes). */
 export function useBoardContext(): BoardContext {
@@ -198,7 +199,7 @@ export function MatchChip({
         </span>
         {right && <span className="ml-auto shrink-0">{right}</span>}
       </div>
-      <div className={cn('truncate', compact && 'hidden sm:block')}>{match.title}</div>
+      <MatchTitle match={match} block size="xs" className={cn(compact && 'hidden sm:flex')} />
       {night && !compact && <div className="truncate text-[10px] text-primary">{night}</div>}
       {!compact && <MatchAdMarks match={match} className="mt-0.5" />}
     </div>

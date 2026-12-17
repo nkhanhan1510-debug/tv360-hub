@@ -36,6 +36,7 @@ import { SuggestPublishingModal } from './components/SuggestPublishingModal';
 import { MatchPicker } from './components/MatchPicker';
 import { TASK_STATUS_ORDER, isTaskOverdue } from './taskActions';
 import { useOwnPerms } from './utils';
+import { MatchTitle } from '@/features/teamLogos';
 
 type View = 'kanban' | 'list' | 'match';
 
@@ -304,7 +305,7 @@ export default function TasksPage() {
                   {m ? (
                     <div className="flex items-center gap-1.5">
                       <CompetitionBadge competitionId={m.competitionId} />
-                      <span className="truncate text-xs">{m.title}</span>
+                      <MatchTitle match={m} size="xs" className="text-xs" />
                     </div>
                   ) : (
                     <span className="text-xs text-fg-muted">—</span>
@@ -409,7 +410,7 @@ export default function TasksPage() {
             <div key={mid || 'none'}>
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 {m && <CompetitionBadge competitionId={m.competitionId} />}
-                <span className="font-semibold">{m ? m.title : 'Không gắn trận'}</span>
+                {m ? <MatchTitle match={m} className="font-semibold" /> : <span className="font-semibold">Không gắn trận</span>}
                 {m && <span className="text-xs text-fg-muted">{formatVN(m.startAt)}</span>}
                 <Badge variant={done === list.length ? 'success' : 'default'}>
                   {done}/{list.length} xong

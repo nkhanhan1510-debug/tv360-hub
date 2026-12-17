@@ -11,6 +11,7 @@ import { PosterFormDrawer } from './components/PosterFormDrawer';
 import { PosterGallery } from './components/PosterGallery';
 import { PosterTable } from './components/PosterTable';
 import { isSafeHttps } from './lib';
+import { MatchTitle } from '@/features/teamLogos';
 
 type View = 'gallery' | 'table';
 
@@ -129,7 +130,7 @@ export default function PostersPage() {
             {results.map(({ link, match }) => (
               <li key={link.id} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span className="truncate">
-                  {match.title} <span className="text-xs text-fg-muted">· {formatVN(match.startAt, 'dd/MM/yyyy')}</span>
+                  <MatchTitle match={match} size="xs" /> <span className="text-xs text-fg-muted">· {formatVN(match.startAt, 'dd/MM/yyyy')}</span>
                 </span>
                 {isSafeHttps(link.url) && (
                   <a href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">

@@ -41,6 +41,7 @@ import { workloadExtra } from './assignmentLogic';
 import { LEVEL_TINT, MatchChip, useBoardContext, useOverrideFlow } from './shared';
 import { newsletterCellMap, type BoardNewsletterItem } from './boardNewsletters';
 import { NewsletterChip } from './NewsletterChip';
+import { MatchTitle } from '@/features/teamLogos';
 
 type Tab = 'board' | 'diff' | 'swaps';
 type DragData = { kind: 'match'; matchId: ID } | { kind: 'assignment'; assignmentId: ID; matchId: ID; staffId: ID };
@@ -487,7 +488,7 @@ function DiffView({
         <StaffAvatar staffId={a.staffId} showName className="w-28" />
         {m && <CompetitionBadge competition={comps.get(m.competitionId)} />}
         <span className="text-xs tabular-nums text-fg-muted">{m && formatVN(m.startAt, 'EEEEEE dd/MM HH:mm')}</span>
-        <span className="text-sm">{m?.title}</span>
+        {m && <MatchTitle match={m} className="text-sm" />}
         {m && <MatchAdMarks match={m} />}
         {a.overrideReason && <Badge variant="danger">Ghi đè: {a.overrideReason}</Badge>}
         {sign === '−' && <Badge variant="outline">{a.status === 'reassigned' ? 'Đổi người' : 'Gỡ'}</Badge>}

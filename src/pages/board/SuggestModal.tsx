@@ -10,6 +10,7 @@ import { formatVN } from '@/lib/time';
 import type { ID, Match } from '@/types';
 import { assignStaff, assignableStaff, checkFor, roleIds } from './assignmentActions';
 import { useBoardContext } from './shared';
+import { MatchTitle } from '@/features/teamLogos';
 
 interface Row {
   key: string;
@@ -139,7 +140,7 @@ export function SuggestModal({ open, targets, onClose }: { open: boolean; target
                       <CompetitionBadge competition={m ? comps.get(m.competitionId) : null} />
                       <span className="text-xs tabular-nums">{m && formatVN(m.startAt, 'EEEEEE dd/MM HH:mm')}</span>
                     </div>
-                    <div className="text-sm">{m?.title}</div>
+                    {m && <MatchTitle match={m} block className="text-sm" />}
                   </TD>
                   <TD>
                     <Select

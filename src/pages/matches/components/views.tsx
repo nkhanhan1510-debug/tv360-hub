@@ -16,6 +16,7 @@ import { HotBadge } from './HotBadge';
 import { RoleCell } from './RoleCell';
 import { EMPTY_META, type MatchMeta } from '../lib/useMatchData';
 import type { SheetLookups } from '../lib/pure';
+import { MatchTitle } from '@/features/teamLogos';
 
 export interface ViewProps {
   matches: Match[];
@@ -174,7 +175,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
               <TD className="text-fg-muted">{(m.stageId && lookups.stages.get(m.stageId)?.name) || '—'}</TD>
               <TD className="min-w-[180px]">
                 <button className="text-left font-medium hover:text-primary hover:underline" onClick={() => onOpen(m)}>
-                  {m.title}
+                  <MatchTitle match={m} />
                 </button>
                 <LiveScoreBadge matchId={m.id} className="ml-1.5" />
                 {hot && <HotBadge className="ml-1.5" />}
@@ -321,7 +322,7 @@ function MatchCard({ m, meta, lookups, onOpen, compact, brands }: { m: Match; me
           ) : (
             <HotBadge className="mr-1" />
           ))}
-        {m.title}
+        <MatchTitle match={m} size="xs" />
         {m.isExclusive && <ExclusiveBadge className="ml-1" />}
       </div>
       <LiveScoreBadge matchId={m.id} className="mt-0.5" />
