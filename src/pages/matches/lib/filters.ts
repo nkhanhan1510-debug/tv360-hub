@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { addDaysStr, dayRange, fromLocalInput, localDateStr, weekStart } from '@/lib/time';
+import { addDaysStr, dayRange, fromLocalInput, localDateStr, matchWeekRange, weekStart } from '@/lib/time';
 import type { Competition, ID, Match, Stage } from '@/types';
 import type { MatchMeta } from './useMatchData';
 import { sortHotFirstWithinDay, isHot } from '@/features/highlights';
@@ -56,7 +56,8 @@ export function monthEndStr(ym: string): string {
 export function scopeBounds(scope: DateScope): { start: Date; end: Date } | null {
   switch (scope.kind) {
     case 'week':
-      return { start: new Date(fromLocalInput(scope.week, '00:00')), end: new Date(fromLocalInput(addDaysStr(scope.week, 7), '00:00')) };
+      // duty week: Monday-night matches (00:00–05:59) belong to the previous week's Sunday-night shift
+      return matchWeekRange(scope.week);
     case 'month':
       return { start: new Date(fromLocalInput(monthStartStr(scope.month), '00:00')), end: new Date(fromLocalInput(monthStartStr(addMonths(scope.month, 1)), '00:00')) };
     case 'range':
