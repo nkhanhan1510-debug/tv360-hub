@@ -18,6 +18,7 @@ import { TemplatesPanel } from './components/TemplatesPanel';
 import { MembersPanel } from './components/MembersPanel';
 import { HistoryPanel } from './components/HistoryPanel';
 import { contrastText } from './lib/helpers';
+import { MatchTitle } from '@/features/teamLogos';
 
 type TabKey = 'overview' | 'schedule' | 'assets' | 'seasons' | 'templates' | 'members' | 'history';
 const TAB_KEYS: TabKey[] = ['overview', 'schedule', 'assets', 'seasons', ...(TASKS_ENABLED ? (['templates'] as TabKey[]) : []), 'members', 'history'];
@@ -191,7 +192,7 @@ function MatchRow({ m, staffIds }: { m: Match; staffIds: string[] }) {
       </TD>
       <TD>
         <Link to={`/matches?id=${m.id}`} className="font-medium hover:text-primary hover:underline">
-          {m.title}
+          <MatchTitle match={m} />
         </Link>
         {m.priority !== 'normal' && (
           <span className="ml-2">
