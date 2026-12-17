@@ -128,7 +128,10 @@ export function DayTimeline({
   now: Date;
   competitions: Map<ID, Competition>;
 }) {
-  const { start, end } = dayRange(day);
+  const { start, end: dayEnd } = dayRange(day);
+  // a Monday-night match shown under Sunday (Sunday-night shift) extends the timeline to 06:00 next morning
+  const hours = matches.some((m) => new Date(m.startAt) >= dayEnd) ? 30 : 24;
+  const end = new Date(start.getTime() + hours * 3_600_000);
   const span = end.getTime() - start.getTime();
   const pct = (d: Date | string) => Math.min(100, Math.max(0, ((new Date(d).getTime() - start.getTime()) / span) * 100));
   // greedy lanes so overlapping matches don't hide each other
@@ -148,10 +151,11 @@ export function DayTimeline({
   return (
     <div>
       <div className="relative rounded-md border border-border bg-bg-muted/50" style={{ height: laneCount * 26 + 8 }}>
-        {[0, 6, 12, 18].map((h) => (
-          <div key={h} className="absolute inset-y-0 border-l border-dashed border-border" style={{ left: `${(h / 24) * 100}%` }} />
+        {(hours > 24 ? [0, 6, 12, 18, 24] : [0, 6, 12, 18]).map((h) => (
+          <div key={h} className="absolute inset-y-0 border-l border-dashed border-border" style={{ left: `${(h / hours) * 100}%` }} />
         ))}
-        <div className="absolute inset-y-0 left-0 bg-fg/5" style={{ width: `${(6 / 24) * 100}%` }} title="Khung giờ đêm 00:00–05:59" />
+        <div className="absolute inset-y-0 left-0 bg-fg/5" style={{ width: `${(6 / hours) * 100}%` }} title="Khung giờ đêm 00:00–05:59" />
+        {hours > 24 && <div className="absolute inset-y-0 bg-fg/5" style={{ left: `${(24 / hours) * 100}%`, width: `${(6 / hours) * 100}%` }} title="Rạng sáng hôm sau 00:00–05:59" />}
         {placed.map(({ m, lane }) => {
           const c = competitions.get(m.competitionId);
           const left = pct(m.startAt);
@@ -176,9 +180,9 @@ export function DayTimeline({
         )}
       </div>
       <div className="relative mt-1 h-4 text-[10px] text-fg-muted">
-        {[0, 6, 12, 18, 24].map((h) => (
-          <span key={h} className="absolute -translate-x-1/2" style={{ left: `${(h / 24) * 100}%` }}>
-            {String(h).padStart(2, '0')}:00
+        {(hours > 24 ? [0, 6, 12, 18, 24, 30] : [0, 6, 12, 18, 24]).map((h) => (
+          <span key={h} className="absolute -translate-x-1/2" style={{ left: `${(h / hours) * 100}%` }}>
+            {String(h === 24 && hours === 24 ? 24 : h % 24).padStart(2, '0')}:00
           </span>
         ))}
       </div>

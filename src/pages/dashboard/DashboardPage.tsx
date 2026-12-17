@@ -21,7 +21,7 @@ import { DateRangeNav, StaffAvatar } from '@/components/shared';
 import { useAuth } from '@/auth';
 import { useCollection, useSettings } from '@/data';
 import { cn } from '@/lib/cn';
-import { addWeeksStr, dayRange, formatVN, localDateStr, weekDays, weekLabel, weekRange, weekStart, weekdayVN } from '@/lib/time';
+import { addWeeksStr, dayRange, formatVN, localDateStr, matchWeekDay, matchWeekRange, matchWeekStart, weekDays, weekLabel, weekRange, weekStart, weekdayVN } from '@/lib/time';
 import type { Match } from '@/types';
 import {
   coverageStats,
@@ -79,7 +79,7 @@ export default function DashboardPage() {
   );
   const scope = (list: Match[]) => (mine ? list.filter((m) => myMatchIds.has(m.id)) : list);
 
-  const weekMatches = useMemo(() => scope(matchesInRange(matches, weekRange(week))), [matches, week, mine, myMatchIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const weekMatches = useMemo(() => scope(matchesInRange(matches, matchWeekRange(week))), [matches, week, mine, myMatchIds]); // eslint-disable-line react-hooks/exhaustive-deps
   const todayMatches = useMemo(() => scope(matchesInRange(matches, dayRange(today))), [matches, today, mine, myMatchIds]); // eslint-disable-line react-hooks/exhaustive-deps
   const next48 = useMemo(
     () => scope(matchesInRange(matches, { start: now, end: new Date(now.getTime() + 48 * 3_600_000) })),
@@ -98,18 +98,18 @@ export default function DashboardPage() {
   const days = weekDays(week);
   const defaultDay = useMemo(() => {
     if (days.includes(today)) return today;
-    return days.find((d) => weekMatches.some((m) => localDateStr(m.startAt) === d)) ?? days[0];
+    return days.find((d) => weekMatches.some((m) => matchWeekDay(m.startAt) === d)) ?? days[0];
   }, [week, today, weekMatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   useEffect(() => setPickedDay(null), [week]);
   const day = pickedDay && days.includes(pickedDay) ? pickedDay : defaultDay;
-  const dayMatches = useMemo(() => weekMatches.filter((m) => localDateStr(m.startAt) === day), [weekMatches, day]);
+  const dayMatches = useMemo(() => weekMatches.filter((m) => matchWeekDay(m.startAt) === day), [weekMatches, day]);
 
   const staffMap = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff]);
   const compMap = useMemo(() => new Map(competitions.map((c) => [c.id, c])), [competitions]);
   const workload = useMemo(
     () =>
-      staffStats(dutyStaff(staff), matches, assignments, weekRange(week), { newsletters, newsletterTasks, shiftMinutes }).sort(
+      staffStats(dutyStaff(staff), matches, assignments, matchWeekRange(week), { newsletters, newsletterTasks, shiftMinutes }).sort(
         (a, b) => b.totalShifts - a.totalShifts || a.name.localeCompare(b.name),
       ),
     [staff, matches, assignments, week, newsletters, newsletterTasks, shiftMinutes],
@@ -123,7 +123,7 @@ export default function DashboardPage() {
     [logs, mine, meId],
   );
 
-  const nearest = useMemo(() => nearestMatchWeek(mine ? matches.filter((m) => myMatchIds.has(m.id)) : matches, now, weekStart), [matches, now, mine, myMatchIds]);
+  const nearest = useMemo(() => nearestMatchWeek(mine ? matches.filter((m) => myMatchIds.has(m.id)) : matches, now, matchWeekStart), [matches, now, mine, myMatchIds]);
   const go = (path: string) => navigate(path);
   const mq = (filter: string) => go(`/matches?week=${week}&filter=${filter}`);
   const myWork = workload.find((w) => w.staffId === meId);
@@ -266,7 +266,7 @@ export default function DashboardPage() {
           <CardBody className="space-y-3">
             <div className="flex flex-wrap gap-1">
               {days.map((d) => {
-                const n = weekMatches.filter((m) => localDateStr(m.startAt) === d).length;
+                const n = weekMatches.filter((m) => matchWeekDay(m.startAt) === d).length;
                 const start = dayRange(d).start;
                 return (
                   <button
