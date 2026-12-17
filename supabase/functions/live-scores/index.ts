@@ -13,10 +13,11 @@
 //   2. GET /fixtures?ids=a-b-c (<= 20)  (only when a linked match left the live list, i.e. it ended)
 // Writes public.match_live_scores with the service role; the web app gets the rows by realtime.
 //
-// Only pg_cron can make it spend requests: without the x-cron-secret header it answers 401 before
-// reading the database or calling API-Football, whether Verify JWT is on or off.
+// Only pg_cron can make it spend requests: without the cron secret (header x-cron-secret or JSON body
+// {"secret": ...}) it answers 401 before reading the database or calling API-Football, whether Verify JWT
+// is on or off. POST ?diag=1 answers only lengths and a match flag (never a value) and spends nothing.
 //
-// Secrets: API_FOOTBALL_KEY (required), CRON_SECRET or PURGE_SECRET (the header x-cron-secret),
+// Secrets: API_FOOTBALL_KEY (required), CRON_SECRET and/or PURGE_SECRET (either one matches),
 //          LIVE_MIN_INTERVAL_SEC (floor, default 60), LIVE_DAILY_CAP (default 95 of the 100 free requests).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
 // Deploy: npx supabase functions deploy live-scores --no-verify-jwt
@@ -289,15 +290,61 @@ interface LiveRow {
   status_short: string | null;
 }
 
+/** Trims spaces, tabs, line breaks and one pair of wrapping quotes (a common copy-paste slip). */
+export function cleanSecret(v: string | null | undefined): string {
+  let s = (v ?? '').trim();
+  if (s.length >= 2 && ((s[0] === '"' && s.endsWith('"')) || (s[0] === "'" && s.endsWith("'")))) s = s.slice(1, -1).trim();
+  return s;
+}
+
+/**
+ * The cron secret may arrive in the x-cron-secret header or in the JSON body {"secret": ...} (pg_net can
+ * mangle a header value, see purge-storage / migration 0013), and may equal CRON_SECRET or PURGE_SECRET.
+ */
+export function checkCronSecret(given: string[], accepted: string[]): boolean {
+  const g = given.map(cleanSecret).filter(Boolean);
+  const a = accepted.map(cleanSecret).filter(Boolean);
+  let ok = false;
+  for (const x of g) for (const y of a) if (safeEqual(x, y)) ok = true;
+  return ok;
+}
+
 async function handle(req: Request, env: (k: string) => string | undefined): Promise<Response> {
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' });
   const apiKey = env('API_FOOTBALL_KEY')?.trim();
-  const cronSecret = (env('CRON_SECRET') ?? env('PURGE_SECRET') ?? '').trim();
+  const accepted = [env('CRON_SECRET'), env('PURGE_SECRET')].map(cleanSecret).filter(Boolean);
   const supaUrl = env('SUPABASE_URL');
   const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
-  if (!supaUrl || !serviceKey || !cronSecret) return json(500, { error: 'not_configured' });
-  const given = (req.headers.get('x-cron-secret') ?? '').trim();
-  if (!given || !safeEqual(given, cronSecret)) return json(401, { error: 'unauthorized' });
+  if (!supaUrl || !serviceKey || accepted.length === 0) return json(500, { error: 'not_configured' });
+  const headerSecret = cleanSecret(req.headers.get('x-cron-secret'));
+  let bodySecret = '';
+  try {
+    const parsed: unknown = await req.json();
+    const v = (parsed as { secret?: unknown } | null)?.secret;
+    if (typeof v === 'string') bodySecret = cleanSecret(v);
+  } catch {
+    // empty or invalid body: treated as absent
+  }
+  const authorized = checkCronSecret([headerSecret, bodySecret], accepted);
+  // ?diag=1 answers lengths and a match flag only, never a value, and spends no API request.
+  if (new URL(req.url).searchParams.get('diag') === '1') {
+    return json(200, {
+      headerLen: headerSecret.length,
+      bodyLen: bodySecret.length,
+      cronSecretLen: cleanSecret(env('CRON_SECRET')).length,
+      purgeSecretLen: cleanSecret(env('PURGE_SECRET')).length,
+      match: authorized,
+    });
+  }
+  if (!authorized) {
+    console.warn('live-scores unauthorized', {
+      headerLen: headerSecret.length,
+      bodyLen: bodySecret.length,
+      acceptedLens: accepted.map((x) => x.length),
+      headerNames: [...req.headers.keys()].sort(),
+    });
+    return json(401, { error: 'unauthorized' });
+  }
   if (!apiKey) return json(500, { error: 'missing API_FOOTBALL_KEY' });
 
   const minInterval = Number(env('LIVE_MIN_INTERVAL_SEC') ?? 60) || 60;
