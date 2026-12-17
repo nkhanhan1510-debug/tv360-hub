@@ -6,6 +6,7 @@ import { formatVN } from '@/lib/time';
 import type { Match } from '@/types';
 import { hasScore, isFinalStatus, isLiveStatus, isUnfollowed, LIVE_STATUS_LABEL, minuteText } from './status';
 import { useLiveScore } from './useLiveScores';
+import { nameOverlap, TeamLogo, useMatchTeams } from '@/features/teamLogos';
 
 /** Football only: the Edge Function reads API-Football. */
 export const isFootballSport = (name?: string | null) =>
@@ -34,6 +35,14 @@ export interface LiveScorePanelProps {
 /** Score box in the match drawer + manual fixture link for managers. */
 export function LiveScorePanel({ match, canManage }: LiveScorePanelProps) {
   const row = useLiveScore(match.id);
+  const teams = useMatchTeams(match);
+  // the API may list the teams the other way round: take the logo of the sheet team whose name matches
+  const logoFor = (apiName: string | null | undefined) => {
+    const name = apiName ?? '';
+    if (!teams) return { name };
+    const t = nameOverlap(name, teams.away.name) > nameOverlap(name, teams.home.name) ? teams.away : teams.home;
+    return { name: t.logoUrl ? name : t.name, logoUrl: t.logoUrl };
+  };
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
@@ -71,11 +80,17 @@ export function LiveScorePanel({ match, canManage }: LiveScorePanelProps) {
 
       {row && hasScore(row) ? (
         <div className="flex items-center justify-center gap-3 py-1 text-center">
-          <span className="flex-1 truncate text-right text-sm font-medium">{row.homeName}</span>
+          <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 text-sm font-medium">
+            <span className="truncate">{row.homeName}</span>
+            <TeamLogo {...logoFor(row.homeName)} size="md" />
+          </span>
           <span className={cn('text-2xl font-bold tabular-nums', live && 'text-red-600')}>
             {row.homeGoals} - {row.awayGoals}
           </span>
-          <span className="flex-1 truncate text-left text-sm font-medium">{row.awayName}</span>
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-medium">
+            <TeamLogo {...logoFor(row.awayName)} size="md" />
+            <span className="truncate">{row.awayName}</span>
+          </span>
         </div>
       ) : (
         <p className="text-xs text-fg-muted">
