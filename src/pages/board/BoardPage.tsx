@@ -1,6 +1,6 @@
 import { MatchAdMarks } from './MatchAdMarks';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   DndContext,
   DragOverlay,
@@ -39,6 +39,8 @@ import { SuggestModal } from './SuggestModal';
 import { SwapRequestsPanel } from './SwapRequestsPanel';
 import { workloadExtra } from './assignmentLogic';
 import { LEVEL_TINT, MatchChip, useBoardContext, useOverrideFlow } from './shared';
+import { newsletterCellMap, type BoardNewsletterItem } from './boardNewsletters';
+import { NewsletterChip } from './NewsletterChip';
 
 type Tab = 'board' | 'diff' | 'swaps';
 type DragData = { kind: 'match'; matchId: ID } | { kind: 'assignment'; assignmentId: ID; matchId: ID; staffId: ID };
@@ -62,6 +64,8 @@ export default function BoardPage() {
 
   const ctx = useBoardContext();
   const comps = useLookup('competitions');
+  const nlTypes = useLookup('newsletterTypes');
+  const navigate = useNavigate();
   const publications = useCollection('schedulePublications');
   const swaps = useCollection('shiftSwapRequests');
   const { can, currentStaff } = useAuth();
@@ -109,6 +113,9 @@ export default function BoardPage() {
     map.forEach((list) => list.sort((x, y) => matchById.get(x.matchId)!.startAt.localeCompare(matchById.get(y.matchId)!.startAt)));
     return map;
   }, [ctx.assignments, weekMatches, matchById]);
+
+  /** newsletters each person holds this week, grouped by staff|duty date (same unit as the "N bản tin" count) */
+  const nlCellMap = useMemo(() => newsletterCellMap(ctx.newsletters ?? [], ctx.newsletterTasks ?? [], days), [ctx.newsletters, ctx.newsletterTasks, days]);
 
   /** while dragging: conflict level of each staff for the dragged match */
   const dragLevels = useMemo(() => {
@@ -340,7 +347,20 @@ export default function BoardPage() {
                                   </div>
                                 </Tooltip>
                               ))}
-                              {(cellMap.get(`${s.id}|${d}`) ?? []).map((a) => {
+                              {cellItems(cellMap.get(`${s.id}|${d}`) ?? [], nlCellMap.get(`${s.id}|${d}`) ?? [], matchById).map((e) => {
+                                if (e.kind === 'nl') {
+                                  const n = e.item.newsletter;
+                                  return (
+                                    <NewsletterChip
+                                      key={`nl:${n.id}`}
+                                      item={e.item}
+                                      type={n.typeId ? nlTypes.get(n.typeId) : undefined}
+                                      onClick={() => navigate(`/newsletters?date=${n.date}`)}
+                                      className="mb-1"
+                                    />
+                                  );
+                                }
+                                const a = e.a;
                                 const m = matchById.get(a.matchId)!;
                                 return (
                                   <DraggableBox
@@ -386,6 +406,9 @@ export default function BoardPage() {
                 <span className="inline-flex items-center gap-1">
                   <span className="h-3 w-3 rounded bg-danger-soft" /> Xung đột
                 </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-3 w-3 rounded border-l-4 border-sky-600 bg-sky-50" /> Bản tin
+                </span>
                 <span>Viền nét đứt = bản nháp</span>
               </div>
             </Card>
@@ -405,6 +428,17 @@ export default function BoardPage() {
       {ov.dialog}
     </div>
   );
+}
+
+type CellItem = { kind: 'match'; a: Assignment; t: string } | { kind: 'nl'; item: BoardNewsletterItem; t: string };
+
+/** Matches and newsletters of one cell in one list, sorted by time. */
+function cellItems(assignments: Assignment[], newsletters: BoardNewsletterItem[], matchById: Map<ID, Match>): CellItem[] {
+  const items: CellItem[] = [
+    ...assignments.map((a) => ({ kind: 'match' as const, a, t: new Date(matchById.get(a.matchId)!.startAt).toISOString() })),
+    ...newsletters.map((item) => ({ kind: 'nl' as const, item, t: new Date(item.at).toISOString() })),
+  ];
+  return items.sort((x, y) => x.t.localeCompare(y.t));
 }
 
 function DraggableBox({ id, data, disabled, className, children }: { id: string; data: DragData; disabled?: boolean; className?: string; children: ReactNode }) {
