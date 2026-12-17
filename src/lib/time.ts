@@ -89,16 +89,17 @@ export function weekStart(d: DateInput = new Date()): DateStr {
 }
 
 /**
- * Day a match is shown under in a duty week. Same as its VN date, except a match in the early hours of Monday
- * (00:00–05:59, "Đêm CN → rạng sáng T2") belongs to the Sunday-night shift, so it counts as Sunday of the previous week.
+ * Duty day ("ca trực") of a match: its VN date, except a match in the early hours (00:00–05:59) belongs to the
+ * previous evening's shift, e.g. 03:00 Friday ("Đêm T5 → rạng sáng T6") counts as Thursday, and 01:30 Monday counts as
+ * Sunday of the previous week. Applies to all competitions.
  */
-export function matchWeekDay(d: DateInput): DateStr {
+export function dutyDateStr(d: DateInput): DateStr {
   const day = localDateStr(d);
-  return toZoned(d).getDay() === 1 && isNightMatch(d) ? addDaysStr(day, -1) : day;
+  return isNightMatch(d) ? addDaysStr(day, -1) : day;
 }
 
 /** Monday 'yyyy-MM-dd' of the duty week a match belongs to (Monday-night matches go to the previous week). */
-export const matchWeekStart = (d: DateInput): DateStr => weekStart(matchWeekDay(d));
+export const matchWeekStart = (d: DateInput): DateStr => weekStart(dutyDateStr(d));
 
 /** UTC instants bounding a duty week for matches: [Mon 06:00, next Mon 06:00) VN time. */
 export function matchWeekRange(weekStartStr: DateStr): { start: Date; end: Date } {
