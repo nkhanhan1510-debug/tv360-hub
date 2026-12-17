@@ -1,6 +1,6 @@
 import { db } from '@/data';
 import { isActiveMatch } from '@/lib/conflicts';
-import { weekRange, weekStart } from '@/lib/time';
+import { matchWeekRange, weekStart } from '@/lib/time';
 import type { Competition, CompetitionLink, CompetitionLinkKind, ID, Match, NewEntity, Season, TaskTemplate } from '@/types';
 
 export const HEX_RE = /^#[0-9a-fA-F]{6}$/;
@@ -43,7 +43,7 @@ export function contrastText(hex: string): string {
 
 /** Matches in the current VN week (excluding cancelled/postponed) grouped by competition id. */
 export function weekMatchCounts(matches: Match[], now: Date = new Date()): Map<ID, number> {
-  const { start, end } = weekRange(weekStart(now));
+  const { start, end } = matchWeekRange(weekStart(now));
   const m = new Map<ID, number>();
   for (const x of matches) {
     if (!isActiveMatch(x)) continue;
