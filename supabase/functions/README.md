@@ -129,11 +129,14 @@ Ghi tỷ số vào bảng `match_live_scores` (migration `0015_live_scores.sql`)
 
 ### Deploy
 
-1. SQL Editor: chạy `supabase/migrations/0015_live_scores.sql`.
+1. SQL Editor: chạy `supabase/migrations/0015_live_scores.sql`, rồi `0016_live_scores_auth.sql` (cắt khoảng trắng
+   ở giá trị Vault và gửi secret cả ở header lẫn body, như 0013 đã làm cho purge-storage).
 2. Secret `API_FOOTBALL_KEY` (Dashboard → Edge Functions → Secrets).
 3. `npx supabase functions deploy live-scores --no-verify-jwt`
    (hoặc Dashboard → Edge Functions → Deploy a new function → Via editor, tên `live-scores`, dán `index.ts`, tắt "Verify JWT").
-   Chỉ pg_cron tiêu được lượt: request thiếu header `x-cron-secret` (= `PURGE_SECRET`) bị trả 401 trước khi đọc database
+   Chỉ pg_cron tiêu được lượt: request thiếu secret (header `x-cron-secret` hoặc body `secret`, khớp `CRON_SECRET` hoặc `PURGE_SECRET`) bị trả 401 trước khi đọc database
    hay gọi API-Football. Bật "Verify JWT" cũng chạy được nếu Vault còn `reminders_key` (anon key), nhưng không an toàn hơn:
    anon key nằm sẵn trong web nên ai cũng có; thứ chặn người ngoài là secret.
-4. Kiểm tra: `select public.call_live_scores(true);` rồi `select * from public.live_score_meta;` (`last_error` trống là ổn).
+4. Nếu bị 401: `select public.call_live_scores_diag();` rồi đọc `net._http_response` của id đó: hàm chỉ trả độ dài
+   các secret và cờ `match`, không bao giờ trả giá trị, và không tốn lượt API.
+5. Kiểm tra: `select public.call_live_scores(true);` rồi `select * from public.live_score_meta;` (`last_error` trống là ổn).
