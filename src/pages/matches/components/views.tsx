@@ -6,7 +6,7 @@ import { isHot, MATCH_ROLE_DEFS, missingRoles, resolveMatchRoles } from '@/featu
 import { indexMergeCandidates } from '@/features/scheduleSync';
 import { Badge, EmptyState, Table, TBody, TD, TH, THead, Tooltip, TR } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { addDaysStr, formatVN, localDateStr, nightLabel, weekdayVN, weekDays, weekStart } from '@/lib/time';
+import { addDaysStr, formatVN, localDateStr, dutyDateStr, nightLabel, weekdayVN, weekDays, weekStart } from '@/lib/time';
 import { AdBadges, AdBrandSelect, ExclusiveBadge, setBrands } from '@/features/ads';
 import type { AdBrand, ID, Match } from '@/types';
 import { MATCH_STATUS_LABEL } from '@/types';
@@ -343,7 +343,7 @@ export function MatchWeekView({ matches, meta, lookups, onOpen, adsByMatch, week
   const byDay = useMemo(() => {
     const map = new Map<string, Match[]>();
     for (const m of matches) {
-      const d = localDateStr(m.startAt);
+      const d = dutyDateStr(m.startAt); // early-morning matches sit under the previous day's night shift
       (map.get(d) ?? map.set(d, []).get(d)!).push(m);
     }
     return map;
