@@ -18,7 +18,7 @@ import type {
 } from '@/types';
 import { checkAssignment, isActiveAssignment, isActiveMatch, levelRank, parallelLevelFor, type ConflictResult } from '@/lib/conflicts';
 import type { Shift } from '@/lib/shifts';
-import { addDaysStr, dayRange, fromLocalInput, matchInterval, weekRange } from '@/lib/time';
+import { addDaysStr, dayRange, fromLocalInput, matchInterval, matchWeekRange, weekRange } from '@/lib/time';
 
 const DAY_MS = 86_400_000;
 
@@ -91,9 +91,9 @@ export const matchAssignments = (matchId: ID, assignments: Assignment[]) =>
 export const missingStaff = (m: Match, assignments: Assignment[]) =>
   Math.max(0, (m.requiredStaff || 1) - matchAssignments(m.id, assignments).length);
 
-/** Matches whose start falls in the VN week. */
+/** Matches whose start falls in the duty week [Mon 06:00, next Mon 06:00): Monday-night matches belong to the previous week. */
 export function matchesInWeek(matches: Match[], ws: DateStr): Match[] {
-  const { start, end } = weekRange(ws);
+  const { start, end } = matchWeekRange(ws);
   return matches
     .filter((m) => {
       const t = new Date(m.startAt).getTime();

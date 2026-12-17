@@ -19,7 +19,7 @@ import { Badge, Button, Card, CardHeader, Checkbox, EmptyState, PageHeader, Sele
 import { CompetitionBadge, ConflictBadge, DateRangeNav, StaffAvatar } from '@/components/shared';
 import { cn } from '@/lib/cn';
 import { isActiveAssignment, isActiveMatch, staffWorkload, type ConflictResult, type WorkloadExtra } from '@/lib/conflicts';
-import { formatVN, localDateStr, weekDays, weekStart, weekdayVN } from '@/lib/time';
+import { formatVN, localDateStr, matchWeekDay, weekDays, weekStart, weekdayVN } from '@/lib/time';
 import type { Assignment, Competition, ID, Match } from '@/types';
 import {
   assignStaff,
@@ -81,7 +81,7 @@ export default function BoardPage() {
   const days = useMemo(() => weekDays(ws), [ws]);
   const weekMatches = useMemo(() => matchesInWeek(ctx.matches, ws).filter(isActiveMatch), [ctx.matches, ws]);
   const lacking = useMemo(() => weekMatches.filter((m) => missingStaff(m, ctx.assignments) > 0), [weekMatches, ctx.assignments]);
-  const lackingFiltered = lacking.filter((m) => (!compFilter || m.competitionId === compFilter) && (!dayFilter || localDateStr(m.startAt) === dayFilter));
+  const lackingFiltered = lacking.filter((m) => (!compFilter || m.competitionId === compFilter) && (!dayFilter || matchWeekDay(m.startAt) === dayFilter));
   const staffRows = useMemo(() => assignableStaff(ctx.staff).sort((a, b) => a.displayName.localeCompare(b.displayName, 'vi')), [ctx.staff]);
   const matchById = useMemo(() => new Map(ctx.matches.map((m) => [m.id, m])), [ctx.matches]);
   const workloads = useMemo(() => {
@@ -103,7 +103,7 @@ export default function BoardPage() {
     for (const a of ctx.assignments) {
       if (!isActiveAssignment(a) || !ids.has(a.matchId)) continue;
       const m = matchById.get(a.matchId)!;
-      const k = `${a.staffId}|${localDateStr(m.startAt)}`;
+      const k = `${a.staffId}|${matchWeekDay(m.startAt)}`;
       map.set(k, [...(map.get(k) ?? []), a]);
     }
     map.forEach((list) => list.sort((x, y) => matchById.get(x.matchId)!.startAt.localeCompare(matchById.get(y.matchId)!.startAt)));

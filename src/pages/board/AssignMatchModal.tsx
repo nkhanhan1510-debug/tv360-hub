@@ -7,7 +7,7 @@ import { Badge, Button, Modal, Select } from '@/components/ui';
 import { CompetitionBadge, ConflictBadge, StaffAvatar, StatusBadge } from '@/components/shared';
 import { cn } from '@/lib/cn';
 import { staffWorkload, type WorkloadWithNewsletters } from '@/lib/conflicts';
-import { formatVN, matchEnd, nightLabel, weekStart } from '@/lib/time';
+import { formatVN, matchEnd, matchWeekStart, nightLabel } from '@/lib/time';
 import type { ID } from '@/types';
 import {
   assignStaff,
@@ -41,7 +41,7 @@ export function AssignMatchModal({ matchId, onClose }: { matchId: ID | null; onC
 
   const candidates = useMemo(() => {
     if (!match) return [];
-    const ws = weekStart(match.startAt);
+    const ws = matchWeekStart(match.startAt);
     return sortCandidates(
       assignableStaff(ctx.staff).map((s) => {
         const extra = workloadExtra(ctx);

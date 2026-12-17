@@ -152,9 +152,14 @@ describe('presence', () => {
 describe('week helpers', () => {
   const m1 = match('m1', '2026-10-26', '20:00', { requiredStaff: 2 });
   const m2 = match('m2', '2026-11-01', '23:59');
-  const m3 = match('m3', '2026-11-02', '00:00');
+  const m3 = match('m3', '2026-11-02', '06:00');
   it('matchesInWeek uses VN local week', () => {
     expect(matchesInWeek([m3, m2, m1], '2026-10-26').map((m) => m.id)).toEqual(['m1', 'm2']);
+  });
+  it('matchesInWeek: Monday-night match (rạng sáng T2) belongs to the previous week', () => {
+    const night = match('mn', '2026-11-02', '01:30');
+    expect(matchesInWeek([m3, night, m1], '2026-10-26').map((m) => m.id)).toEqual(['m1', 'mn']);
+    expect(matchesInWeek([m3, night, m1], '2026-11-02').map((m) => m.id)).toEqual(['m3']);
   });
   it('missingStaff', () => {
     expect(missingStaff(m1, [asg('a', 'm1', 's1')])).toBe(1);
