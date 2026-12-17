@@ -9,7 +9,7 @@ import { db } from '@/data';
 import { managerIds, notify } from '@/services/notify';
 import { conflictFields, evaluateOverride, isActiveAssignment, isActiveMatch, type ConflictResult } from '@/lib/conflicts';
 import { newsletterShiftsByStaff } from '@/lib/shifts';
-import { formatVN, nowISO, weekStart } from '@/lib/time';
+import { formatVN, matchWeekStart, nowISO, weekStart } from '@/lib/time';
 import type { Assignment, AssignmentStatus, BusySlot, DateStr, ID, Match, ShiftSwapRequest } from '@/types';
 import {
   busyDeadline,
@@ -163,7 +163,7 @@ function recheckAndNotify(staffId: ID, cause: string) {
       type: 'conflict',
       title: `Xung đột lịch: ${staffName(staffId)} có ${newly.length} ca trực trùng lịch bận`,
       body: `${cause}\n` + newly.map((n) => `• ${matchLabel(n.match)}: ${n.result.issues.filter((i) => i.level === 'error').map((i) => i.message).join('; ')}`).join('\n'),
-      link: `/board?week=${weekStart(newly[0].match.startAt)}`,
+      link: `/board?week=${matchWeekStart(newly[0].match.startAt)}`,
     });
   }
   return newly;

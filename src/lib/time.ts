@@ -56,8 +56,11 @@ export const matchHours = (m: MatchTiming): number => {
   return (end.getTime() - start.getTime()) / 3_600_000;
 };
 
+/** Night shift ends at this VN hour: a match starting 00:00–05:59 belongs to the previous evening's duty shift. */
+export const NIGHT_END_HOUR = 6;
+
 /** True when local start hour is in 00:00–05:59. */
-export const isNightMatch = (d: DateInput): boolean => toZoned(d).getHours() < 6;
+export const isNightMatch = (d: DateInput): boolean => toZoned(d).getHours() < NIGHT_END_HOUR;
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'] as const;
 export type WeekdayVN = (typeof WD)[number];
@@ -83,6 +86,25 @@ export function weekStart(d: DateInput = new Date()): DateStr {
   const z = toZoned(date);
   const diff = (z.getDay() + 6) % 7; // days since Monday
   return localDateStr(addDays(date, -diff));
+}
+
+/**
+ * Duty day ("ca trực") of a match: its VN date, except a match in the early hours (00:00–05:59) belongs to the
+ * previous evening's shift, e.g. 03:00 Friday ("Đêm T5 → rạng sáng T6") counts as Thursday, and 01:30 Monday counts as
+ * Sunday of the previous week. Applies to all competitions.
+ */
+export function dutyDateStr(d: DateInput): DateStr {
+  const day = localDateStr(d);
+  return isNightMatch(d) ? addDaysStr(day, -1) : day;
+}
+
+/** Monday 'yyyy-MM-dd' of the duty week a match belongs to (Monday-night matches go to the previous week). */
+export const matchWeekStart = (d: DateInput): DateStr => weekStart(dutyDateStr(d));
+
+/** UTC instants bounding a duty week for matches: [Mon 06:00, next Mon 06:00) VN time. */
+export function matchWeekRange(weekStartStr: DateStr): { start: Date; end: Date } {
+  const h = `${String(NIGHT_END_HOUR).padStart(2, '0')}:00`;
+  return { start: new Date(fromLocalInput(weekStartStr, h)), end: new Date(fromLocalInput(addDaysStr(weekStartStr, 7), h)) };
 }
 
 /** Add n days to a 'yyyy-MM-dd' string. */

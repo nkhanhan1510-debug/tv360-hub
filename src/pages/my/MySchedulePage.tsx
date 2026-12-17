@@ -46,9 +46,11 @@ import { DEFAULT_SHIFT_MINUTES, newsletterShifts } from "@/lib/shifts";
 import { TASK_LABEL } from "@/pages/newsletters/lib";
 import {
   formatVN,
+  dutyDateStr,
   localDateStr,
   matchEnd,
   matchInterval,
+  matchWeekRange,
   nightLabel,
   nowISO,
   weekRange,
@@ -92,7 +94,7 @@ export default function MySchedulePage() {
     ? params.get("date")!
     : null;
   const [scope, setScope] = useState<Scope>(() =>
-    dateParam && dateParam === localDateStr(nowISO()) ? "today" : "week",
+    dateParam && dateParam === dutyDateStr(nowISO()) ? "today" : "week",
   );
   const [ws, setWs] = useState(() => weekStart(dateParam ?? new Date()));
   const [swapFor, setSwapFor] = useState<Assignment | null>(null);
@@ -122,16 +124,18 @@ export default function MySchedulePage() {
   const shown = useMemo(() => {
     const now = Date.now();
     if (scope === "today") {
-      const today = localDateStr(nowISO());
+      // duty day: an early-morning match (00:00–05:59) is the previous evening's shift,
+      // e.g. 03:00 Friday shows under Thursday; until 06:00 "today" is still last night's shift
+      const today = dutyDateStr(nowISO());
       return mine.filter(
         ({ m }) =>
-          localDateStr(m.startAt) === today ||
+          dutyDateStr(m.startAt) === today ||
           (matchInterval(m).start.getTime() <= now &&
             matchInterval(m).end.getTime() > now),
       );
     }
     if (scope === "week") {
-      const { start, end } = weekRange(ws);
+      const { start, end } = matchWeekRange(ws);
       return mine.filter(
         ({ m }) => new Date(m.startAt) >= start && new Date(m.startAt) < end,
       );

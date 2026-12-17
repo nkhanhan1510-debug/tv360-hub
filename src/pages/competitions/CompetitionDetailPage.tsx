@@ -7,7 +7,7 @@ import { TASKS_ENABLED } from '@/lib/features';
 import { StaffAvatar, StatusBadge } from '@/components/shared';
 import { Badge, Button, Card, CardHeader, EmptyState, PageSpinner, StatCard, Table, TBody, TD, TH, THead, TR, Tabs, useToast } from '@/components/ui';
 import { isActiveAssignment, isActiveMatch } from '@/lib/conflicts';
-import { formatVN, nowISO, weekRange, weekStart, weekdayVN } from '@/lib/time';
+import { formatVN, matchWeekRange, nowISO, weekStart, weekdayVN } from '@/lib/time';
 import { cn } from '@/lib/cn';
 import { TASK_STATUS_LABEL, type Match, type TaskStatus } from '@/types';
 import { CompetitionLogo, LicenseBadge } from './components/CompetitionLogo';
@@ -248,7 +248,7 @@ function Overview({ competitionId, matches, onTab }: { competitionId: string; ma
   const assignments = useCollection('assignments');
   const staffById = useLookup('staff');
   const now = nowISO();
-  const { start, end } = weekRange(weekStart(new Date()));
+  const { start, end } = matchWeekRange(weekStart(new Date()));
   const weekMatches = matches.filter((m) => isActiveMatch(m) && new Date(m.startAt) >= start && new Date(m.startAt) < end);
   const upcoming = matches.filter((m) => isActiveMatch(m) && m.status !== 'finished' && m.startAt >= now).slice(0, 8);
   const matchIds = new Set(matches.map((m) => m.id));
