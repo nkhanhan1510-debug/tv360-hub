@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTeam, pickFixture, rowFromFixture, splitTitle, teamSimilarity } from '../../../supabase/functions/live-scores/index';
+import {
+  finalChecksNeeded,
+  normalizeTeam,
+  pickFixture,
+  planIntervalSec,
+  quotaDayEnd,
+  remainingLiveMs,
+  rowFromFixture,
+  splitTitle,
+  teamSimilarity,
+} from '../../../supabase/functions/live-scores/index';
 import { isFootballSport, parseFixtureId } from './LiveScorePanel';
 import { isFinalStatus, isLiveStatus, isUnfollowed, minuteText, scoreText } from './status';
 import type { MatchLiveScore } from '@/types';
@@ -87,5 +97,46 @@ describe('status helpers', () => {
     expect(parseFixtureId('abc')).toBeNull();
     expect(isFootballSport('Bóng đá')).toBe(true);
     expect(isFootballSport('Formula 1')).toBe(false);
+  });
+});
+
+describe('request budget', () => {
+  // times in Vietnam (UTC+7); the free quota resets at 00:00 UTC = 07:00 VN
+  const vn = (iso: string) => Date.parse(`${iso}+07:00`);
+  const MIN = 60000;
+
+  it('resets at 00:00 UTC', () => {
+    expect(new Date(quotaDayEnd(vn('2026-12-19T21:30:00'))).toISOString()).toBe('2026-12-20T00:00:00.000Z');
+  });
+
+  it('counts overlapping matches once and stops at the reset', () => {
+    const k = [vn('2026-12-19T21:30:00'), vn('2026-12-19T21:30:00'), vn('2026-12-20T00:30:00')];
+    expect(remainingLiveMs(vn('2026-12-19T21:30:00'), k) / MIN).toBe(230);
+    expect(remainingLiveMs(vn('2026-12-19T22:30:00'), k) / MIN).toBe(170);
+    // a match after 07:00 VN belongs to the next quota day
+    expect(remainingLiveMs(vn('2026-12-20T06:00:00'), [vn('2026-12-20T06:00:00')]) / MIN).toBe(60);
+  });
+
+  it('keeps one final check per kick-off time', () => {
+    const k = [vn('2026-12-18T03:00:00'), vn('2026-12-18T03:00:00'), vn('2026-12-18T00:45:00')];
+    expect(finalChecksNeeded(vn('2026-12-18T00:45:00'), k)).toBe(2);
+    expect(finalChecksNeeded(vn('2026-12-18T03:30:00'), k)).toBe(1);
+  });
+
+  it('calls every minute on a quiet night and slows down on a busy day', () => {
+    const quiet = [vn('2026-12-18T03:00:00')];
+    expect(planIntervalSec({ nowMs: vn('2026-12-18T03:00:00'), kickoffsMs: quiet, callsLeft: 95 })).toBe(74);
+    // 850 live minutes, 10 kick-off times
+    const busy = ['14:45', '15:30', '17:00', '17:30', '19:15', '19:30', '20:45', '21:30', '23:00'].map((t) => vn(`2026-11-04T${t}:00`));
+    busy.push(vn('2026-11-05T01:15:00'));
+    const sec = planIntervalSec({ nowMs: vn('2026-11-04T14:45:00'), kickoffsMs: busy, callsLeft: 95 });
+    expect(sec).toBeGreaterThan(8 * 60);
+    expect(sec).toBeLessThan(12 * 60);
+  });
+
+  it('leaves only final checks when the budget is gone', () => {
+    const k = [vn('2026-12-18T03:00:00')];
+    expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 1 })).toBe(Infinity);
+    expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 10, minSec: 120 })).toBe(Math.ceil((105 * 60) / 9));
   });
 });
