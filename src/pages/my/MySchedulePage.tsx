@@ -72,6 +72,7 @@ import {
   respondSwap,
 } from "@/pages/board/assignmentActions";
 import { useBoardContext } from "@/pages/board/shared";
+import { LiveScoreBadge } from "@/features/liveScores";
 
 type Scope = "today" | "week" | "upcoming";
 
@@ -502,6 +503,7 @@ export default function MySchedulePage() {
                       {pending && (
                         <StatusBadge kind="swap" status={pending.status} />
                       )}
+                      <LiveScoreBadge matchId={m.id} />
                     </div>
                     <div className="font-semibold">{m.title}</div>
                     <MatchAdMarks match={m} />
