@@ -7,7 +7,7 @@ import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Input, PageHeade
 import { DateRangeNav, StaffAvatar } from '@/components/shared';
 import { cn } from '@/lib/cn';
 import { isActiveAssignment, isActiveMatch } from '@/lib/conflicts';
-import { addWeeksStr, formatVN, fromLocalInput, localDateStr, nowISO, weekDays, weekStart, weekdayVN } from '@/lib/time';
+import { addWeeksStr, formatVN, fromLocalInput, localDateStr, dutyDateStr, nowISO, weekDays, weekStart, weekdayVN } from '@/lib/time';
 import type { BusySlot, ID, Match } from '@/types';
 import {
   assignableStaff,
@@ -298,7 +298,7 @@ function MatrixView({ ws, onOpenStaff }: { ws: string; onOpenStaff: (id: ID) => 
                   </td>
                   {days.map((d) => {
                     const busy = busyOnDay(ctx.busySlots, s.id, d);
-                    const dayDuty = duty.filter((m) => localDateStr(m.startAt) === d);
+                    const dayDuty = duty.filter((m) => dutyDateStr(m.startAt) === d);
                     return (
                       <td
                         key={d}
