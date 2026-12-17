@@ -73,6 +73,7 @@ import {
 } from "@/pages/board/assignmentActions";
 import { useBoardContext } from "@/pages/board/shared";
 import { LiveScoreBadge } from "@/features/liveScores";
+import { MatchTitle } from '@/features/teamLogos';
 
 type Scope = "today" | "week" | "upcoming";
 
@@ -356,7 +357,7 @@ export default function MySchedulePage() {
                         competition={comps.get(m.competitionId)}
                       />
                       <span className="text-sm font-medium">
-                        {formatVN(m.startAt, "EEEEEE dd/MM HH:mm")} · {m.title}
+                        {formatVN(m.startAt, "EEEEEE dd/MM HH:mm")} · <MatchTitle match={m} />
                       </span>
                     </>
                   )}
@@ -505,7 +506,7 @@ export default function MySchedulePage() {
                       )}
                       <LiveScoreBadge matchId={m.id} />
                     </div>
-                    <div className="font-semibold">{m.title}</div>
+                    <MatchTitle match={m} block size="md" className="font-semibold" />
                     <MatchAdMarks match={m} />
                     {m.channelIds.length > 0 && (
                       <div className="flex flex-wrap gap-1 text-xs text-fg-muted">
@@ -595,7 +596,7 @@ export default function MySchedulePage() {
                     </div>
                     {m && (
                       <div className="text-xs text-fg-muted">
-                        {formatVN(m.startAt, "EEEEEE dd/MM HH:mm")} · {m.title}
+                        {formatVN(m.startAt, "EEEEEE dd/MM HH:mm")} · <MatchTitle match={m} size="xs" />
                       </div>
                     )}
                     <Button
