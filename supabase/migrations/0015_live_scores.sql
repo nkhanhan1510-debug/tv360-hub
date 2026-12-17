@@ -4,9 +4,11 @@
 --                               (service role). Staff read it; managers may link a fixture by hand.
 --   * public.live_score_meta    one row of bookkeeping for the function (API calls per day, last call).
 --                               No policies: only the service role reads/writes it.
---   * public.call_live_scores() called every minute by pg_cron. It only calls the Edge Function when a
---                               football match is around kick-off or in play, so no API quota is spent
---                               on quiet hours. Reuses the Vault secrets of 0012 (purge_storage_url,
+--   * public.call_live_scores() called every minute by pg_cron. It only calls the Edge Function while a
+--                               football match is in play (kick-off up to 130 min, longer while extra time is
+--                               shown live, not final yet), so no
+--                               API quota is spent on quiet hours. The function then paces itself so the
+--                               100 free requests a day last until the day's last match ends. Reuses the Vault secrets of 0012 (purge_storage_url,
 --                               purge_secret, reminders_key): the URL of `live-scores` is derived from
 --                               purge_storage_url, and the function accepts PURGE_SECRET as its cron secret.
 --
@@ -43,9 +45,11 @@ create table if not exists public.live_score_meta (
   calls_today integer not null default 0,
   last_call_at timestamptz,
   last_error text,
+  api_remaining integer,
   updated_at timestamptz not null default now(),
   constraint live_score_meta_singleton check (id = 1)
 );
+alter table public.live_score_meta add column if not exists api_remaining integer;
 insert into public.live_score_meta (id) values (1) on conflict (id) do nothing;
 alter table public.live_score_meta enable row level security;
 revoke all on public.live_score_meta from anon, authenticated;
@@ -101,9 +105,18 @@ as $$
     from public.matches m
     join public.competitions c on c.id = m.competition_id
     join public.sports s on s.id = c.sport_id
-    where m.start_at between now() - interval '3 hours' and now() + interval '15 minutes'
+    where m.start_at between now() - interval '180 minutes' and now() + interval '1 minute'
       and m.status not in ('cancelled', 'postponed')
+      and (m.start_at >= now() - interval '130 minutes'
+           or exists (select 1 from public.match_live_scores l
+                      where l.match_id = m.id and l.status_short in ('1H', 'HT', '2H', 'ET', 'BT', 'P', 'SUSP', 'INT', 'LIVE')))
       and lower(s.name) in ('bóng đá', 'bong da', 'football', 'soccer')
+      and not exists (
+        select 1 from public.match_live_scores l
+        where l.match_id = m.id
+          and (l.status_short in ('FT', 'AET', 'PEN', 'PST', 'CANC', 'ABD', 'AWD', 'WO')
+               or (l.link_mode = 'manual' and l.api_fixture_id is null))
+      )
   );
 $$;
 
