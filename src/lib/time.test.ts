@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatVN, fromLocalInput, isNightMatch, matchEnd, matchInterval, nightLabel, overlaps, weekStart, weekdayVN } from './time';
+import { formatVN, fromLocalInput, isNightMatch, matchEnd, matchInterval, matchWeekDay, matchWeekRange, matchWeekStart, nightLabel, overlaps, weekStart, weekdayVN } from './time';
 
 describe('time helpers', () => {
   it('fromLocalInput converts VN wall-clock to UTC ISO', () => {
@@ -37,6 +37,20 @@ describe('time helpers', () => {
     expect(weekStart(fromLocalInput('2026-09-27', '23:00'))).toBe('2026-09-21');
     expect(weekStart(fromLocalInput('2026-09-28', '01:45'))).toBe('2026-09-28');
     expect(weekStart('2026-09-25')).toBe('2026-09-21');
+  });
+
+  it('Monday-night matches belong to the previous duty week (Sunday-night shift)', () => {
+    const mon0130 = fromLocalInput('2026-12-14', '01:30'); // Đêm CN → rạng sáng T2
+    expect(matchWeekDay(mon0130)).toBe('2026-12-13');
+    expect(matchWeekStart(mon0130)).toBe('2026-12-07');
+    expect(matchWeekStart(fromLocalInput('2026-12-14', '05:59'))).toBe('2026-12-07');
+    expect(matchWeekStart(fromLocalInput('2026-12-14', '06:00'))).toBe('2026-12-14');
+    // other night matches keep their own calendar day
+    expect(matchWeekDay(fromLocalInput('2026-12-18', '03:00'))).toBe('2026-12-18');
+    expect(matchWeekStart(fromLocalInput('2026-12-20', '23:00'))).toBe('2026-12-14');
+    const r = matchWeekRange('2026-12-14');
+    expect(formatVN(r.start, 'yyyy-MM-dd HH:mm')).toBe('2026-12-14 06:00');
+    expect(formatVN(r.end, 'yyyy-MM-dd HH:mm')).toBe('2026-12-21 06:00');
   });
 
   it('case 4: touching intervals do not overlap', () => {

@@ -16,7 +16,7 @@ import type {
   Staff,
 } from '@/types';
 import { concurrencyMessage, newsletterWindow, matchShifts, maxConcurrent, newsletterShifts, newsletterShiftsByStaff, type Shift } from './shifts';
-import { formatVN, fromLocalInput, isNightMatch, matchHours, matchInterval, overlaps, weekRange, weekStart } from './time';
+import { formatVN, fromLocalInput, isNightMatch, matchHours, matchInterval, matchWeekRange, matchWeekStart, overlaps, weekStart } from './time';
 
 export type { ConflictIssue, ConflictLevel, ConflictCode };
 
@@ -178,8 +178,8 @@ export function checkAssignment(input: CheckAssignmentInput): ConflictResult {
     }
   }
 
-  // D. unconfirmed week
-  const ws = weekStart(match.startAt);
+  // D. unconfirmed week (duty week: Monday-night matches count in the previous week)
+  const ws = matchWeekStart(match.startAt);
   if (!confirmations.some((c) => c.staffId === staff.id && c.weekStart === ws)) {
     issues.push({ code: 'UNCONFIRMED_WEEK', level: 'warn', message: `Chưa xác nhận lịch bận tuần ${formatVN(ws + 'T12:00:00+07:00', 'dd/MM')}` });
   }
@@ -279,7 +279,8 @@ export function staffWorkload(
   excludeAssignmentId?: ID,
   extra?: WorkloadExtra,
 ): Workload | WorkloadWithNewsletters {
-  const { start, end } = weekRange(weekStart(weekStartStr));
+  const ws = /^\d{4}-\d{2}-\d{2}$/.test(weekStartStr) ? weekStart(weekStartStr) : matchWeekStart(weekStartStr);
+  const { start, end } = matchWeekRange(ws);
   const byId = new Map(allMatches.map((m) => [m.id, m]));
   const seen = new Set<ID>();
   const res: WorkloadWithNewsletters = { matches: 0, hours: 0, nightMatches: 0, highPriority: 0, newsletterShifts: 0, newsletterHours: 0, totalShifts: 0, totalHours: 0 };
@@ -395,7 +396,7 @@ export function suggestAssignments(input: SuggestInput): Suggestion[] {
     const have = working.filter((a) => a.matchId === match.id && isActiveAssignment(a)).length;
     let need = Math.max(0, (match.requiredStaff || 1) - have);
     while (need > 0) {
-      const ws = weekStart(match.startAt);
+      const ws = matchWeekStart(match.startAt);
       const scored = pool
         .map((s) => {
           const r = checkAssignment({
