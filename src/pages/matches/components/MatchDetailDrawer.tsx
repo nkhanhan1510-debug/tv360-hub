@@ -13,6 +13,7 @@ import { HIGHLIGHT_STATUS_LABEL, MATCH_LINK_SLOT_LIST, expectedPlatform, highlig
 import { findMergeCandidates, ignoreSyncKey, mergeMatches } from '@/features/scheduleSync';
 import type { MatchPriority } from '@/types';
 import { AdBadges, AdBrandSelect, ExclusiveBadge, setBrands } from '@/features/ads';
+import { isFootballSport, LiveScorePanel } from '@/features/liveScores';
 import type { AdBrand } from '@/types';
 import { AdLinkModal } from './AdLinkModal';
 import { LinksPanel } from './LinksPanel';
@@ -203,6 +204,7 @@ export function MatchDetailDrawer({ matchId, onClose, onEdit, onClone }: MatchDe
             </div>
           )}
           {night && <div className="mb-2 rounded-md bg-warning-soft px-3 py-1.5 text-xs font-medium">{night}</div>}
+          {isFootballSport(sport?.name) && <LiveScorePanel match={match} canManage={isManager} />}
           <Row k="Môn / Mùa">
             {sport?.name ?? '—'} {season ? `· ${season.name}` : ''}
           </Row>

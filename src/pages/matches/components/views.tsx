@@ -8,6 +8,7 @@ import { Badge, EmptyState, Table, TBody, TD, TH, THead, Tooltip, TR } from '@/c
 import { cn } from '@/lib/cn';
 import { addDaysStr, formatVN, localDateStr, dutyDateStr, nightLabel, weekdayVN, weekDays, weekStart } from '@/lib/time';
 import { AdBadges, AdBrandSelect, ExclusiveBadge, setBrands } from '@/features/ads';
+import { LiveScoreBadge } from '@/features/liveScores';
 import type { AdBrand, ID, Match } from '@/types';
 import { MATCH_STATUS_LABEL } from '@/types';
 import { addMonths, monthStartStr, type DateScope } from '../lib/filters';
@@ -175,6 +176,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                 <button className="text-left font-medium hover:text-primary hover:underline" onClick={() => onOpen(m)}>
                   {m.title}
                 </button>
+                <LiveScoreBadge matchId={m.id} className="ml-1.5" />
                 {hot && <HotBadge className="ml-1.5" />}
                 {m.isExclusive && <ExclusiveBadge className="ml-1.5" />}
                 {hot && missing.length > 0 && (
@@ -322,6 +324,7 @@ function MatchCard({ m, meta, lookups, onOpen, compact, brands }: { m: Match; me
         {m.title}
         {m.isExclusive && <ExclusiveBadge className="ml-1" />}
       </div>
+      <LiveScoreBadge matchId={m.id} className="mt-0.5" />
       <div className="mt-0.5 flex items-center gap-1">
         {meta.staffIds.length ? (
           meta.staffIds.map((id) => <StaffAvatar key={id} staffId={id} size="xs" />)
