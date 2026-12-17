@@ -76,6 +76,13 @@ Spec: `docs/specs/phase2-highlights.md`. Thứ tự WP0 → {WP1, WP3, WP7} → 
 - [x] GitHub: lời mời cho hhnn999 còn "pending" → main chấp nhận qua API (HTTP 204), push OK. origin/main = 4b3111b. Repo đang PUBLIC (không có key trong code; đề xuất chuyển Private).
 - [x] Vercel live: https://tv360-hub.vercel.app (build 37s, trang đăng nhập Supabase hiện đúng; /matches trả 200 nhờ rewrite SPA). Supabase Auth: Site URL = domain Vercel; Redirect URLs = localhost:5173 + https://tv360-hub.vercel.app/**.
 - [!] Google API key CHƯA cho phép domain Vercel: Referer vercel → 403, localhost → 200. Chờ user thêm `https://tv360-hub.vercel.app/*` vào Website restrictions.
+## Tỷ số trực tiếp (2026-12-17)
+- [x] Code: migration `0015_live_scores.sql` (bảng match_live_scores + live_score_meta, call_live_scores(), cron `live-scores` mỗi phút), Edge Function `supabase/functions/live-scores/index.ts` (1 file, không import), `src/features/liveScores/` (chip tỷ số, ô Tỷ số trực tiếp trong chi tiết trận, nối tay/tắt cho manager), collection `matchLiveScores` (OPTIONAL_COLLECTIONS: thiếu bảng không làm hỏng app).
+- Hiện ở trang Lịch thi đấu: bảng, thẻ tuần/tháng, chi tiết trận. Chỉ môn Bóng đá.
+- Kiểm chứng: typecheck sạch, 10 test mới pass, build OK; 8 test newsletter lỗi localStorage như trên main.
+- [ ] Chờ user: chạy 0015, deploy live-scores (--no-verify-jwt). API_FOOTBALL_KEY đã lưu 17/12.
+- Giới hạn: gói Free 100 request/ngày. Function tự chia 95 lượt theo số phút bóng lăn còn lại tới 07:00 VN (`planIntervalSec`), để dành 1 lượt/khung giờ cho tỷ số cuối, tối thiểu 60 giây. Mô phỏng theo sheet: ngày đông nhất 24–25/11 (27 trận, 3 giải, 810 phút) ~10 phút/lần; 17–27/12 1–4 phút/lần. Cron chỉ gọi khi có trận đang đá (0–130 phút sau giờ bóng lăn, chưa có kết quả cuối).
+
 ## >>> BÀN GIAO (2026-12-08, main session ~55% context) — đọc mục này trước
 CẬP NHẬT: Phase 6 ĐÃ PUSH (commit a6a74b7) sau khi main kiểm chứng typecheck sạch, 533/533 test, build OK. Đã gửi user danh sách bước Supabase (mục 3 dưới). Còn chờ user chạy 0012 + deploy 2 Edge Function.
 (cũ) Trạng thái: Phase 6 code gần xong, CHƯA commit (≈80 file). HEAD = fdeb8a1 trên origin/main.

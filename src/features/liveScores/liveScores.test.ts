@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import {
+  finalChecksNeeded,
+  normalizeTeam,
+  pickFixture,
+  planIntervalSec,
+  quotaDayEnd,
+  remainingLiveMs,
+  rowFromFixture,
+  splitTitle,
+  teamSimilarity,
+} from '../../../supabase/functions/live-scores/index';
+import { isFootballSport, parseFixtureId } from './LiveScorePanel';
+import { isFinalStatus, isLiveStatus, isUnfollowed, minuteText, scoreText } from './status';
+import type { MatchLiveScore } from '@/types';
+
+const row = (p: Partial<MatchLiveScore>): MatchLiveScore =>
+  ({ id: 'r', matchId: 'm', linkMode: 'auto', createdAt: '', updatedAt: '', ...p }) as MatchLiveScore;
+
+describe('team names', () => {
+  it('normalises accents, club suffixes and Vietnamese country names', () => {
+    expect(normalizeTeam('Việt Nam')).toBe('vietnam');
+    expect(normalizeTeam('Thái Lan')).toBe('thailand');
+    expect(normalizeTeam('Ajax FC')).toBe('ajax');
+    expect(normalizeTeam('Bayern Munich')).toBe('bayern munchen');
+    expect(normalizeTeam('Man Utd')).toBe('manchester united');
+  });
+  it('scores similar names high and different names low', () => {
+    expect(teamSimilarity('Borussia Dortmund', 'Dortmund')).toBe(1);
+    expect(teamSimilarity('RB Leipzig', 'Leipzig')).toBe(1);
+    expect(teamSimilarity('Getafe', 'Getafe CF')).toBe(1);
+    expect(teamSimilarity('Bayern München', 'Bayern Munich')).toBe(1);
+    expect(teamSimilarity('Atletico Madrid', 'Real Madrid')).toBeLessThan(0.6);
+    expect(teamSimilarity('Vietnam U23', 'Vietnam')).toBe(0);
+    expect(teamSimilarity('Việt Nam U23', 'Vietnam U23')).toBe(1);
+  });
+  it('splits titles', () => {
+    expect(splitTitle('Ajax vs Getafe')).toEqual(['Ajax', 'Getafe']);
+    expect(splitTitle('Leipzig - Dortmund')).toEqual(['Leipzig', 'Dortmund']);
+    expect(splitTitle('F1 Abu Dhabi')).toBeNull();
+  });
+});
+
+describe('pickFixture', () => {
+  const fixtures = [
+    { id: 1, date: '2026-12-19T19:30:00+00:00', home: 'RB Leipzig', away: 'Borussia Dortmund' },
+    { id: 2, date: '2026-12-19T19:30:00+00:00', home: 'Bayern München', away: 'Werder Bremen' },
+    { id: 3, date: '2026-12-20T19:30:00+00:00', home: 'RB Leipzig', away: 'Borussia Dortmund' },
+  ];
+  it('links by names and kick-off time', () => {
+    expect(pickFixture({ id: 'a', startAt: '2026-12-19T19:30:00.000Z', home: 'Leipzig', away: 'Dortmund' }, fixtures)).toBe(1);
+    expect(pickFixture({ id: 'b', startAt: '2026-12-19T19:40:00.000Z', home: 'Bayern Munich', away: 'Bremen' }, fixtures)).toBe(2);
+  });
+  it('accepts home/away swapped, refuses far kick-off or taken fixtures', () => {
+    expect(pickFixture({ id: 'a', startAt: '2026-12-19T19:30:00.000Z', home: 'Dortmund', away: 'Leipzig' }, fixtures)).toBe(1);
+    expect(pickFixture({ id: 'a', startAt: '2026-12-19T22:30:00.000Z', home: 'Leipzig', away: 'Dortmund' }, fixtures)).toBeNull();
+    expect(pickFixture({ id: 'a', startAt: '2026-12-19T19:30:00.000Z', home: 'Leipzig', away: 'Dortmund' }, fixtures, new Set([1]))).toBeNull();
+  });
+  it('refuses when only one team matches', () => {
+    expect(pickFixture({ id: 'a', startAt: '2026-12-19T19:30:00.000Z', home: 'Leipzig', away: 'Ajax' }, fixtures)).toBeNull();
+  });
+});
+
+describe('rowFromFixture', () => {
+  it('maps the API response', () => {
+    const r = rowFromFixture({
+      fixture: { id: 9, date: '', status: { short: '2H', elapsed: 67, extra: null } },
+      teams: { home: { name: 'A' }, away: { name: 'B' } },
+      goals: { home: 2, away: 1 },
+      score: { penalty: { home: null, away: null } },
+    });
+    expect(r).toMatchObject({ api_fixture_id: 9, status_short: '2H', elapsed: 67, home_goals: 2, away_goals: 1, home_name: 'A' });
+  });
+});
+
+describe('status helpers', () => {
+  it('formats score and minute', () => {
+    expect(scoreText(row({ homeGoals: 2, awayGoals: 1 }))).toBe('2 - 1');
+    expect(scoreText(row({ homeGoals: 1, awayGoals: 1, homePen: 4, awayPen: 3 }))).toBe('1 - 1 (4-3 pen)');
+    expect(scoreText(row({}))).toBe('');
+    expect(minuteText(row({ statusShort: '2H', elapsed: 67 }))).toBe("67'");
+    expect(minuteText(row({ statusShort: '1H', elapsed: 45, extraTime: 2 }))).toBe("45+2'");
+    expect(minuteText(row({ statusShort: 'HT' }))).toBe('HT');
+    expect(minuteText(row({ statusShort: 'FT' }))).toBe('KT');
+  });
+  it('knows live, final and unfollowed', () => {
+    expect(isLiveStatus('HT')).toBe(true);
+    expect(isLiveStatus('FT')).toBe(false);
+    expect(isFinalStatus('PEN')).toBe(true);
+    expect(isFinalStatus('PST')).toBe(false);
+    expect(isUnfollowed(row({ linkMode: 'manual', apiFixtureId: null }))).toBe(true);
+    expect(isUnfollowed(row({ linkMode: 'manual', apiFixtureId: 5 }))).toBe(false);
+  });
+  it('parses a fixture id and detects football', () => {
+    expect(parseFixtureId('1234567')).toBe(1234567);
+    expect(parseFixtureId('https://example.com/fixture/1234567/')).toBe(1234567);
+    expect(parseFixtureId('abc')).toBeNull();
+    expect(isFootballSport('Bóng đá')).toBe(true);
+    expect(isFootballSport('Formula 1')).toBe(false);
+  });
+});
+
+describe('request budget', () => {
+  // times in Vietnam (UTC+7); the free quota resets at 00:00 UTC = 07:00 VN
+  const vn = (iso: string) => Date.parse(`${iso}+07:00`);
+  const MIN = 60000;
+
+  it('resets at 00:00 UTC', () => {
+    expect(new Date(quotaDayEnd(vn('2026-12-19T21:30:00'))).toISOString()).toBe('2026-12-20T00:00:00.000Z');
+  });
+
+  it('counts overlapping matches once and stops at the reset', () => {
+    const k = [vn('2026-12-19T21:30:00'), vn('2026-12-19T21:30:00'), vn('2026-12-20T00:30:00')];
+    expect(remainingLiveMs(vn('2026-12-19T21:30:00'), k) / MIN).toBe(230);
+    expect(remainingLiveMs(vn('2026-12-19T22:30:00'), k) / MIN).toBe(170);
+    // a match after 07:00 VN belongs to the next quota day
+    expect(remainingLiveMs(vn('2026-12-20T06:00:00'), [vn('2026-12-20T06:00:00')]) / MIN).toBe(60);
+  });
+
+  it('keeps one final check per kick-off time', () => {
+    const k = [vn('2026-12-18T03:00:00'), vn('2026-12-18T03:00:00'), vn('2026-12-18T00:45:00')];
+    expect(finalChecksNeeded(vn('2026-12-18T00:45:00'), k)).toBe(2);
+    expect(finalChecksNeeded(vn('2026-12-18T03:30:00'), k)).toBe(1);
+  });
+
+  it('calls every minute on a quiet night and slows down on a busy day', () => {
+    const quiet = [vn('2026-12-18T03:00:00')];
+    expect(planIntervalSec({ nowMs: vn('2026-12-18T03:00:00'), kickoffsMs: quiet, callsLeft: 95 })).toBe(74);
+    // 850 live minutes, 10 kick-off times
+    const busy = ['14:45', '15:30', '17:00', '17:30', '19:15', '19:30', '20:45', '21:30', '23:00'].map((t) => vn(`2026-11-04T${t}:00`));
+    busy.push(vn('2026-11-05T01:15:00'));
+    const sec = planIntervalSec({ nowMs: vn('2026-11-04T14:45:00'), kickoffsMs: busy, callsLeft: 95 });
+    expect(sec).toBeGreaterThan(8 * 60);
+    expect(sec).toBeLessThan(12 * 60);
+  });
+
+  it('leaves only final checks when the budget is gone', () => {
+    const k = [vn('2026-12-18T03:00:00')];
+    expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 1 })).toBe(Infinity);
+    expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 10, minSec: 120 })).toBe(Math.ceil((105 * 60) / 9));
+  });
+});
