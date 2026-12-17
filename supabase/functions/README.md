@@ -106,3 +106,25 @@ npx supabase functions deploy purge-storage --no-verify-jwt
 ```
 
 Cần migration 0012 (RPC `purge_storage_candidates`, các cột `published_at`, `duration_sec`, `auto_fields`) đã chạy trước.
+
+## `live-scores` (tỷ số trực tiếp, API-Football)
+
+Ghi tỷ số vào bảng `match_live_scores` (migration `0015_live_scores.sql`); web nhận qua realtime và hiện ở trang
+**Lịch thi đấu** (chip đỏ cạnh tên trận + ô "Tỷ số trực tiếp" trong chi tiết trận).
+
+- pg_cron gọi `public.call_live_scores()` mỗi phút, nhưng hàm SQL chỉ gọi Edge Function khi có trận **Bóng đá** đá
+  trong khoảng 3 giờ trước đến 15 phút sau giờ hiện tại. Edge Function gọi API tối đa 1 lần mỗi
+  `LIVE_MIN_INTERVAL_SEC` giây (mặc định 180) và dừng khi đủ `LIVE_DAILY_CAP` lượt/ngày (mặc định 95; gói Free = 100/ngày, reset 00:00 UTC).
+- Mỗi lượt: `GET /fixtures?live=all` (1 request). Trận chưa nối được tự nối theo tên 2 đội + giờ đá (lệch ≤ 45 phút).
+  Trận đã nối mà không còn trong danh sách live (vừa hết giờ) → thêm 1 request `GET /fixtures?ids=...` để lấy tỷ số cuối.
+- Không nhận ra trận (tên đội khác quá xa) → manager mở chi tiết trận → **Nối tay** bằng ID trận API-Football, hoặc **Tắt**.
+- Dùng lại Vault secrets của 0012 (`purge_storage_url`, `purge_secret`, `reminders_key`): URL `live-scores` suy ra từ
+  `purge_storage_url`. Muốn URL riêng: `select vault.create_secret('<url>', 'live_scores_url');`
+
+### Deploy
+
+1. SQL Editor: chạy `supabase/migrations/0015_live_scores.sql`.
+2. Secret `API_FOOTBALL_KEY` (Dashboard → Edge Functions → Secrets).
+3. `npx supabase functions deploy live-scores --no-verify-jwt`
+   (hoặc Dashboard → Edge Functions → Deploy a new function → Via editor, tên `live-scores`, dán `index.ts`, tắt "Verify JWT").
+4. Kiểm tra: `select public.call_live_scores(true);` rồi `select * from public.live_score_meta;` (`last_error` trống là ổn).
