@@ -1,21 +1,31 @@
 // TV360 Sports Content Hub — Edge Function `live-scores` (Deno). One file, no imports, so it can also be
 // pasted into Dashboard -> Edge Functions -> Deploy a new function -> Via editor.
 //
-// Called every minute by pg_cron (public.call_live_scores, migration 0015) only while a football match is
-// near kick-off or in play. Each run, at most every LIVE_MIN_INTERVAL_SEC seconds:
-//   1. GET /fixtures?live=all            (1 API request) -> update linked matches, auto-link new ones
-//   2. GET /fixtures?ids=a-b-c (<= 20)  (only when a linked match is missing from the live list, e.g. it just
-//                                        ended or has not started) -> final score / status
+// Called every minute by pg_cron (public.call_live_scores, migration 0015) only while a football match from
+// the schedule is in play. API-Football's free plan gives 100 requests a day (reset 00:00 UTC = 07:00 VN),
+// so each run first works out how often it may call today (planIntervalSec):
+//   minutes still to be played today (overlapping matches count once) / requests left after keeping one
+//   final check per kick-off time  -> wait at least that long between calls (never less than 60 s).
+// A quiet day (one wave of matches) updates about every minute; the busiest day in the sheet about every
+// 10 minutes, and the budget is never spent before the last match of the day.
+// Each call:
+//   1. GET /fixtures?live=all            (1 request, covers every live match) -> update / auto-link
+//   2. GET /fixtures?ids=a-b-c (<= 20)  (only when a linked match left the live list, i.e. it ended)
 // Writes public.match_live_scores with the service role; the web app gets the rows by realtime.
 //
+// Only pg_cron can make it spend requests: without the x-cron-secret header it answers 401 before
+// reading the database or calling API-Football, whether Verify JWT is on or off.
+//
 // Secrets: API_FOOTBALL_KEY (required), CRON_SECRET or PURGE_SECRET (the header x-cron-secret),
-//          LIVE_MIN_INTERVAL_SEC (default 180), LIVE_DAILY_CAP (default 95, free plan = 100 requests/day).
+//          LIVE_MIN_INTERVAL_SEC (floor, default 60), LIVE_DAILY_CAP (default 95 of the 100 free requests).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
 // Deploy: npx supabase functions deploy live-scores --no-verify-jwt
 
 const API_BASE = 'https://v3.football.api-sports.io';
-const WINDOW_BEFORE_MIN = 180; // kick-off up to 3h ago
-const WINDOW_AFTER_MIN = 15; // kick-off up to 15 min ahead
+export const MATCH_LIVE_MIN = 115; // a football match is live for about 115 min after kick-off (2 halves + break)
+export const ACTIVE_AFTER_KICKOFF_MIN = 130; // follow a match this long after kick-off (stoppage time)
+export const EXTRA_TIME_MAX_MIN = 180; // ...or up to this long while the API still shows it live (extra time, penalties)
+export const MAX_INTERVAL_SEC = 30 * 60;
 const LINK_MAX_DIFF_MIN = 45; // sheet kick-off vs API kick-off
 const LINK_MIN_SCORE = 0.6;
 
@@ -207,6 +217,55 @@ export function rowFromFixture(f: ApiFixture) {
   };
 }
 
+// ---------------------------------------------------------------- request budget
+
+const MINUTE = 60000;
+
+/** Next 00:00 UTC after `nowMs` (API-Football resets the daily quota then). */
+export function quotaDayEnd(nowMs: number): number {
+  const d = new Date(nowMs);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+}
+
+/** Milliseconds between now and the quota reset during which at least one match is live. */
+export function remainingLiveMs(nowMs: number, kickoffsMs: number[], dayEndMs = quotaDayEnd(nowMs)): number {
+  const ivs = kickoffsMs
+    .map((k) => [Math.max(k, nowMs), Math.min(k + MATCH_LIVE_MIN * MINUTE, dayEndMs)] as [number, number])
+    .filter(([a, b]) => b > a)
+    .sort((x, y) => x[0] - y[0]);
+  let total = 0;
+  let cur: [number, number] | null = null;
+  for (const iv of ivs) {
+    if (cur && iv[0] <= cur[1]) cur[1] = Math.max(cur[1], iv[1]);
+    else {
+      if (cur) total += cur[1] - cur[0];
+      cur = [iv[0], iv[1]];
+    }
+  }
+  if (cur) total += cur[1] - cur[0];
+  return total;
+}
+
+/** One `ids=` request per kick-off time that has not ended yet, to read the final score. */
+export function finalChecksNeeded(nowMs: number, kickoffsMs: number[], dayEndMs = quotaDayEnd(nowMs)): number {
+  return new Set(kickoffsMs.filter((k) => k + ACTIVE_AFTER_KICKOFF_MIN * MINUTE > nowMs && k < dayEndMs)).size;
+}
+
+/**
+ * Seconds to wait between `live=all` calls so that the requests left today last until the last match
+ * of the day ends, keeping one final check per kick-off time. Infinity = only final checks are left.
+ */
+export function planIntervalSec(opts: { nowMs: number; kickoffsMs: number[]; callsLeft: number; minSec?: number; maxSec?: number }): number {
+  const { nowMs, kickoffsMs, callsLeft } = opts;
+  const minSec = opts.minSec ?? 60;
+  const maxSec = opts.maxSec ?? MAX_INTERVAL_SEC;
+  const usable = callsLeft - finalChecksNeeded(nowMs, kickoffsMs);
+  if (usable <= 0) return Infinity;
+  const live = remainingLiveMs(nowMs, kickoffsMs);
+  if (live <= 0) return minSec;
+  return Math.min(maxSec, Math.max(minSec, Math.ceil(live / 1000 / usable)));
+}
+
 // ---------------------------------------------------------------- server (Deno only)
 
 type Json = Record<string, unknown>;
@@ -241,7 +300,7 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
   if (!given || !safeEqual(given, cronSecret)) return json(401, { error: 'unauthorized' });
   if (!apiKey) return json(500, { error: 'missing API_FOOTBALL_KEY' });
 
-  const minInterval = Number(env('LIVE_MIN_INTERVAL_SEC') ?? 180) || 180;
+  const minInterval = Number(env('LIVE_MIN_INTERVAL_SEC') ?? 60) || 60;
   const dailyCap = Number(env('LIVE_DAILY_CAP') ?? 95) || 95;
 
   const rest = async (path: string, init: RequestInit = {}) => {
@@ -255,30 +314,63 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
   };
   const setMeta = (patch: Json) => rest('live_score_meta?id=eq.1', { method: 'PATCH', body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }) });
 
-  // ---- quota / interval
+  // ---- quota
   const now = new Date();
+  const nowMs = now.getTime();
   const today = now.toISOString().slice(0, 10); // API-Football quota resets at 00:00 UTC
-  const [meta] = ((await rest('live_score_meta?id=eq.1&select=*')) ?? []) as { day: string | null; calls_today: number; last_call_at: string | null }[];
-  let callsToday = meta && meta.day === today ? meta.calls_today : 0;
-  if (meta?.last_call_at && now.getTime() - Date.parse(meta.last_call_at) < minInterval * 1000 - 5000) return json(200, { skipped: 'interval' });
-  if (callsToday >= dailyCap) return json(200, { skipped: 'daily_cap', callsToday });
+  const [meta] = ((await rest('live_score_meta?id=eq.1&select=*')) ?? []) as {
+    day: string | null;
+    calls_today: number;
+    last_call_at: string | null;
+    api_remaining: number | null;
+  }[];
+  const sameDay = meta?.day === today;
+  let callsToday = sameDay ? meta.calls_today : 0;
+  const apiRemaining = sameDay ? meta.api_remaining : null; // what API-Football itself reported last time
+  const callsLeft = () => Math.min(dailyCap - callsToday, apiRemaining == null ? Infinity : apiRemaining - (100 - dailyCap));
+  if (callsLeft() <= 0) return json(200, { skipped: 'daily_cap', callsToday });
 
-  // ---- football matches in the window
-  const from = new Date(now.getTime() - WINDOW_BEFORE_MIN * 60000).toISOString();
-  const to = new Date(now.getTime() + WINDOW_AFTER_MIN * 60000).toISOString();
+  // ---- football matches still to be played before the quota resets
+  const from = new Date(nowMs - EXTRA_TIME_MAX_MIN * MINUTE).toISOString();
+  const to = new Date(quotaDayEnd(nowMs)).toISOString();
   const raw = ((await rest(
     `matches?select=id,title,start_at,home_participant_id,away_participant_id,competitions(sports(name))` +
-      `&start_at=gte.${encodeURIComponent(from)}&start_at=lte.${encodeURIComponent(to)}&status=not.in.(cancelled,postponed)`,
+      `&start_at=gte.${encodeURIComponent(from)}&start_at=lt.${encodeURIComponent(to)}&status=not.in.(cancelled,postponed)`,
   )) ?? []) as { id: string; title: string; start_at: string; home_participant_id: string | null; away_participant_id: string | null; competitions: { sports: { name: string } | null } | null }[];
   const isFootball = (n: string | undefined) => ['bong da', 'football', 'soccer'].includes(normalizeTeam(n ?? ''));
-  const matches = raw.filter((m) => isFootball(m.competitions?.sports?.name));
-  if (!matches.length) return json(200, { skipped: 'no_match' });
+  const dayMatches = raw.filter((m) => isFootball(m.competitions?.sports?.name));
+  if (!dayMatches.length) return json(200, { skipped: 'no_match' });
+
+  const rows = (((await rest(`match_live_scores?select=id,match_id,api_fixture_id,link_mode,status_short&match_id=in.(${dayMatches.map((m) => m.id).join(',')})`)) ?? []) as LiveRow[]);
+  const rowByMatch = new Map(rows.map((r) => [r.match_id, r]));
+  const notOver = dayMatches.filter((m) => !FINAL_STATUSES.has(rowByMatch.get(m.id)?.status_short ?? ''));
+  // in play now: kicked off, not final, not turned off by a manager ("manual" without a fixture), and
+  // either within 130 min of kick-off or still shown live by the API (extra time, penalties)
+  const matches = notOver.filter((m) => {
+    const row = rowByMatch.get(m.id);
+    if (row?.link_mode === 'manual' && !row.api_fixture_id) return false;
+    const k = Date.parse(m.start_at);
+    return k <= nowMs + MINUTE && (k >= nowMs - ACTIVE_AFTER_KICKOFF_MIN * MINUTE || LIVE_STATUSES.has(row?.status_short ?? ''));
+  });
+  if (!matches.length) return json(200, { skipped: 'no_match_in_play' });
+
+  // ---- pace: spread what is left of today's requests over what is left of today's matches
+  const kickoffs = notOver
+    .filter((m) => !(rowByMatch.get(m.id)?.link_mode === 'manual' && !rowByMatch.get(m.id)?.api_fixture_id))
+    .map((m) => Date.parse(m.start_at));
+  const intervalSec = planIntervalSec({ nowMs, kickoffsMs: kickoffs, callsLeft: callsLeft(), minSec: minInterval });
+  const sinceLast = meta?.last_call_at ? nowMs - Date.parse(meta.last_call_at) : Infinity;
+  const linkedLive = matches.filter((m) => rowByMatch.get(m.id)?.api_fixture_id);
+  // a match that already passed its usual end and is still not final gets one check even when paced out
+  const overdue = linkedLive.some((m) => Date.parse(m.start_at) + MATCH_LIVE_MIN * MINUTE < nowMs - 5 * MINUTE);
+  const canExtra = callsLeft() > finalChecksNeeded(nowMs, kickoffs);
+  if (sinceLast < intervalSec * 1000 - 5000 && !(overdue && canExtra && sinceLast >= 5 * MINUTE)) {
+    return json(200, { skipped: 'interval', intervalSec: Number.isFinite(intervalSec) ? intervalSec : null });
+  }
 
   const pIds = [...new Set(matches.flatMap((m) => [m.home_participant_id, m.away_participant_id]).filter(Boolean))] as string[];
   const parts = pIds.length ? (((await rest(`participants?select=id,name&id=in.(${pIds.join(',')})`)) ?? []) as { id: string; name: string }[]) : [];
   const pName = new Map(parts.map((p) => [p.id, p.name]));
-  const rows = (((await rest(`match_live_scores?select=id,match_id,api_fixture_id,link_mode,status_short&match_id=in.(${matches.map((m) => m.id).join(',')})`)) ?? []) as LiveRow[]);
-  const rowByMatch = new Map(rows.map((r) => [r.match_id, r]));
 
   // ---- API calls
   let remaining: number | null = null;
@@ -297,7 +389,7 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
   const upserts: Json[] = [];
   let error: string | null = null;
   try {
-    const live = await api('/fixtures?live=all');
+    const live = Number.isFinite(intervalSec) ? await api('/fixtures?live=all') : [];
     const byId = new Map(live.map((f) => [f.fixture.id, f]));
     const taken = new Set(rows.map((r) => r.api_fixture_id).filter((x): x is number => typeof x === 'number'));
     const candidates: FixtureForLink[] = live.map((f) => ({ id: f.fixture.id, date: f.fixture.date, home: f.teams.home.name, away: f.teams.away.name }));
@@ -309,10 +401,17 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
       if (row?.api_fixture_id) {
         const f = byId.get(row.api_fixture_id);
         if (f) upserts.push({ match_id: m.id, link_mode: row.link_mode, ...rowFromFixture(f), polled_at: stamp });
-        else if (!FINAL_STATUSES.has(row.status_short ?? '') && Date.parse(m.start_at) <= now.getTime() + 5 * 60000) missing.push(row.api_fixture_id);
+        else {
+          // gone from the live list: it ended. Only ask for it once it was seen live (a fixture linked by hand
+          // before kick-off may simply not have started yet) or its usual end has passed.
+          const pastEnd = Date.parse(m.start_at) + MATCH_LIVE_MIN * MINUTE <= nowMs;
+          const seenLive = LIVE_STATUSES.has(row.status_short ?? '');
+          if (pastEnd || (seenLive && Number.isFinite(intervalSec))) missing.push(row.api_fixture_id);
+        }
         continue;
       }
       if (row?.link_mode === 'manual') continue; // a manager chose "do not follow"
+      if (!Number.isFinite(intervalSec) || Date.parse(m.start_at) < nowMs - ACTIVE_AFTER_KICKOFF_MIN * MINUTE) continue;
       const teams =
         m.home_participant_id && m.away_participant_id && pName.get(m.home_participant_id) && pName.get(m.away_participant_id)
           ? ([pName.get(m.home_participant_id)!, pName.get(m.away_participant_id)!] as [string, string])
@@ -324,7 +423,7 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
       upserts.push({ match_id: m.id, link_mode: 'auto', ...rowFromFixture(byId.get(id)!), polled_at: stamp });
     }
 
-    if (missing.length && callsToday < dailyCap && (remaining == null || remaining > 1)) {
+    if (missing.length && callsLeft() > 0 && (remaining == null || remaining > 0)) {
       const ids = missing.slice(0, 20);
       const done = await api(`/fixtures?ids=${ids.join('-')}`);
       for (const f of done) {
@@ -345,8 +444,15 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
     console.error('live-scores failed', error);
   }
 
-  await setMeta({ day: today, calls_today: callsToday, last_call_at: now.toISOString(), last_error: error });
-  return json(error ? 502 : 200, { matches: matches.length, updated: upserts.length, callsToday, remaining, error });
+  await setMeta({ day: today, calls_today: callsToday, last_call_at: now.toISOString(), last_error: error, api_remaining: remaining ?? apiRemaining });
+  return json(error ? 502 : 200, {
+    matches: matches.length,
+    updated: upserts.length,
+    callsToday,
+    remaining,
+    nextInSec: Number.isFinite(intervalSec) ? intervalSec : null,
+    error,
+  });
 }
 
 // deno-lint-ignore no-explicit-any
