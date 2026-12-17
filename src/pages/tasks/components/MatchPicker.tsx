@@ -6,6 +6,7 @@ import { useCollection, useLookup } from '@/data';
 import { formatVN } from '@/lib/time';
 import { cn } from '@/lib/cn';
 import type { ID, Match } from '@/types';
+import { MatchTitle } from '@/features/teamLogos';
 
 export function matchLabel(m: Match, compShort?: string) {
   return `${compShort ? compShort + ' · ' : ''}${m.title} · ${formatVN(m.startAt, 'HH:mm dd/MM')}`;
@@ -110,7 +111,7 @@ export function MatchPicker({
               >
                 <span className="h-3 w-1 shrink-0 rounded" style={{ backgroundColor: c?.primaryColor ?? '#999' }} />
                 <span className="w-10 shrink-0 text-xs font-semibold text-fg-muted">{c?.shortName}</span>
-                <span className="min-w-0 flex-1 truncate">{m.title}</span>
+                <MatchTitle match={m} size="xs" className="flex-1" />
                 <span className="shrink-0 text-xs text-fg-muted">{formatVN(m.startAt, 'HH:mm dd/MM')}</span>
               </button>
             );

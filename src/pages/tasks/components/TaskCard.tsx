@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import type { Match, Task, TaskType } from '@/types';
 import { TASK_PRIORITY_LABEL } from '@/types';
 import { isTaskOverdue } from '../taskActions';
+import { MatchTitle } from '@/features/teamLogos';
 
 export const PRIORITY_VARIANT = { low: 'outline', normal: 'default', high: 'warning', urgent: 'danger' } as const;
 
@@ -53,7 +54,7 @@ export function TaskCard({
         <div className={cn('text-sm font-medium leading-snug', task.status === 'skipped' && 'line-through opacity-60')}>{task.title}</div>
         <StaffAvatar staffId={task.assigneeId} size="xs" />
       </div>
-      {showMatch && match && <div className="mt-0.5 truncate text-xs text-fg-muted">{match.title}</div>}
+      {showMatch && match && <MatchTitle match={match} block size="xs" className="mt-0.5 text-xs text-fg-muted" />}
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         {task.competitionId && <CompetitionBadge competitionId={task.competitionId} />}
         {task.priority !== 'normal' && (
