@@ -26,6 +26,8 @@ export const useDbStore = create<DbState>(() => ({ data: emptyData(), ready: fal
 export const adapter: DataAdapter = isSupabaseMode && supabase ? createSupabaseAdapter(supabase) : createLocalAdapter();
 
 const NOT_LOGGED: CollectionName[] = ['activityLogs', 'notifications'];
+/** Tables added by a later migration: a missing table must not break the whole app load. */
+export const OPTIONAL_COLLECTIONS: CollectionName[] = ['matchLiveScores'];
 export const SETTINGS_ID = 'app';
 
 export const DEFAULT_SETTINGS: Omit<AppSettings, 'id' | 'createdAt' | 'updatedAt'> = {
@@ -334,7 +336,16 @@ export const fetchActivityLogsByNote = (note: string): Promise<ActivityLogRow[]>
 
 export async function loadAll() {
   try {
-    const lists = await Promise.all(COLLECTIONS.map((c) => listFor(c)));
+    const lists = await Promise.all(
+      COLLECTIONS.map((c) =>
+        OPTIONAL_COLLECTIONS.includes(c)
+          ? listFor(c).catch((e) => {
+              console.warn('[db] optional collection not loaded (migration not run yet?)', c, e);
+              return [];
+            })
+          : listFor(c),
+      ),
+    );
     const data = Object.fromEntries(COLLECTIONS.map((c, i) => [c, lists[i]])) as unknown as Data;
     useDbStore.setState({ data, error: null, activityLogsHasMore: data.activityLogs.length >= ACTIVITY_PAGE });
   } catch (e) {
