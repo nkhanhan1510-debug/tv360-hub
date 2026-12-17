@@ -12,6 +12,7 @@ import { dayRange, formatVN, isNightMatch, matchEnd, weekdayVN } from '@/lib/tim
 import type { ActivityLog, Competition, ID, Match, Staff } from '@/types';
 import type { StaffStat } from '@/pages/reports/aggregations';
 import { actionLabel, entityLabel, isLive, logSubject } from './helpers';
+import { MatchTitle } from '@/features/teamLogos';
 
 // ---------- Match row ----------
 export function MatchRow({
@@ -56,7 +57,7 @@ export function MatchRow({
           )}
           {match.priority !== 'normal' && <StatusBadge kind="priority" status={match.priority} />}
         </div>
-        <div className="mt-0.5 truncate text-sm font-medium">{match.title}</div>
+        <MatchTitle match={match} block className="mt-0.5 text-sm font-medium" />
         <MatchAdMarks match={match} className="mt-0.5" />
       </div>
       <div className="flex shrink-0 items-center gap-1">
@@ -94,7 +95,7 @@ export function HotMatchList({ items, competitions }: { items: HotItem[]; compet
                 <div className="text-[11px] text-fg-muted">{`${weekdayVN(match.startAt)} ${formatVN(match.startAt, 'dd/MM')}`}</div>
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{match.title}</div>
+                <MatchTitle match={match} block className="text-sm font-medium" />
                 <MatchAdMarks match={match} className="mt-0.5" />
                 <div className="mt-0.5 flex flex-wrap items-center gap-1">
                   <Badge variant="outline">{HIGHLIGHT_STATUS_LABEL[status]}</Badge>
