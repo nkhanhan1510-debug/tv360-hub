@@ -7,6 +7,7 @@ import { formatVN } from '@/lib/time';
 import { AdBrandList } from '@/features/ads';
 import type { AdBrand, Assignment, ID, Match } from '@/types';
 import { assignStaff, checkFor, mainRoleId } from '../lib/ops';
+import { MatchTitle } from '@/features/teamLogos';
 
 /** Assign one staff member to many matches, previewing conflicts (incl. conflicts among the selected matches). */
 export function BulkAssignModal({ open, onClose, matches, onDone }: { open: boolean; onClose: () => void; matches: Match[]; onDone?: () => void }) {
@@ -115,7 +116,9 @@ export function BulkAssignModal({ open, onClose, matches, onDone }: { open: bool
               {preview.map(({ m, r }) => (
                 <TR key={m.id}>
                   <TD className="whitespace-nowrap tabular-nums">{formatVN(m.startAt, 'dd/MM HH:mm')}</TD>
-                  <TD>{m.title}</TD>
+                  <TD>
+                    <MatchTitle match={m} size="xs" />
+                  </TD>
                   <TD>
                     {r && <ConflictBadge level={r.level} issues={r.issues} />}
                     {r && r.level !== 'ok' && <div className="mt-0.5 text-[11px] text-fg-muted">{r.issues.map((i) => i.message).join('; ')}</div>}
