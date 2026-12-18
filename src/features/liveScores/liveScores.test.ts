@@ -3,6 +3,7 @@ import {
   checkCronSecret,
   cleanSecret,
   finalChecksNeeded,
+  finishedStatus,
   normalizeTeam,
   pickFixture,
   planIntervalSec,
@@ -83,7 +84,8 @@ describe('status helpers', () => {
     expect(minuteText(row({ statusShort: '2H', elapsed: 67 }))).toBe("67'");
     expect(minuteText(row({ statusShort: '1H', elapsed: 45, extraTime: 2 }))).toBe("45+2'");
     expect(minuteText(row({ statusShort: 'HT' }))).toBe('HT');
-    expect(minuteText(row({ statusShort: 'FT' }))).toBe('KT');
+    expect(minuteText(row({ statusShort: 'FT' }))).toBe('Hết giờ');
+    expect(minuteText(row({ statusShort: 'PEN' }))).toBe('Hết giờ (PEN)');
   });
   it('knows live, final and unfollowed', () => {
     expect(isLiveStatus('HT')).toBe(true);
@@ -140,6 +142,27 @@ describe('request budget', () => {
     const k = [vn('2026-12-18T03:00:00')];
     expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 1 })).toBe(Infinity);
     expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 10, minSec: 120 })).toBe(Math.ceil((105 * 60) / 9));
+  });
+});
+
+describe('finishing a match that left the live list', () => {
+  const k = Date.parse('2026-12-17T20:00:00Z');
+  const at = (min: number) => k + min * 60000;
+  it('marks it finished when last seen at 90+ (last night: 2H 90+3)', () => {
+    expect(finishedStatus({ status: '2H', elapsed: 90 }, k, at(114))).toBe('FT');
+  });
+  it('waits when it was last seen earlier in the match, until 110 minutes after kick-off', () => {
+    expect(finishedStatus({ status: '2H', elapsed: 70 }, k, at(85))).toBeNull();
+    expect(finishedStatus({ status: 'HT', elapsed: 45 }, k, at(60))).toBeNull();
+    expect(finishedStatus({ status: '2H', elapsed: 80 }, k, at(110))).toBe('FT');
+  });
+  it('keeps extra time and penalties apart', () => {
+    expect(finishedStatus({ status: 'ET', elapsed: 120 }, k, at(140))).toBe('AET');
+    expect(finishedStatus({ status: 'P', elapsed: 120 }, k, at(150))).toBe('PEN');
+  });
+  it('leaves rows that were never seen live', () => {
+    expect(finishedStatus({ status: null, elapsed: null }, k, at(200))).toBeNull();
+    expect(finishedStatus({ status: 'FT', elapsed: 90 }, k, at(200))).toBeNull();
   });
 });
 

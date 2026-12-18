@@ -13,9 +13,9 @@ export const LIVE_STATUS_LABEL: Record<string, string> = {
   SUSP: 'Tạm dừng',
   INT: 'Gián đoạn',
   LIVE: 'Đang đá',
-  FT: 'Kết thúc',
-  AET: 'Kết thúc (hiệp phụ)',
-  PEN: 'Kết thúc (luân lưu)',
+  FT: 'Hết giờ',
+  AET: 'Hết giờ (hiệp phụ)',
+  PEN: 'Hết giờ (luân lưu)',
   PST: 'Hoãn',
   CANC: 'Hủy',
   ABD: 'Bỏ dở',
@@ -44,7 +44,7 @@ export function minuteText(r?: MatchLiveScore | null): string {
   if (!s) return '';
   if ((s === '1H' || s === '2H' || s === 'ET' || s === 'LIVE') && r?.elapsed != null) return r.extraTime ? `${r.elapsed}+${r.extraTime}'` : `${r.elapsed}'`;
   if (s === 'HT') return 'HT';
-  if (isFinalStatus(s)) return s === 'FT' ? 'KT' : s === 'AET' ? 'KT (HP)' : s === 'PEN' ? 'KT (PEN)' : 'KT';
+  if (isFinalStatus(s)) return s === 'AET' ? 'Hết giờ (HP)' : s === 'PEN' ? 'Hết giờ (PEN)' : 'Hết giờ';
   return LIVE_STATUS_LABEL[s] ?? s;
 }
 

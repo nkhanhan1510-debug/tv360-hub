@@ -9,8 +9,10 @@
 // A quiet day (one wave of matches) updates about every minute; the busiest day in the sheet about every
 // 10 minutes, and the budget is never spent before the last match of the day.
 // Each call:
-//   1. GET /fixtures?live=all            (1 request, covers every live match) -> update / auto-link
-//   2. GET /fixtures?ids=a-b-c (<= 20)  (only when a linked match left the live list, i.e. it ended)
+//   GET /fixtures?live=all  (1 request, covers every live match) -> update / auto-link.
+//   A linked match that has left the live list after its usual end is marked finished ("Hết giờ") with its
+//   last known score, without another request (the free plan refuses /fixtures?ids=). Migration 0017 also
+//   marks a match finished in the database when it is still shown live 3 hours after kick-off.
 // Writes public.match_live_scores with the service role; the web app gets the rows by realtime.
 //
 // Only pg_cron can make it spend requests: without the cron secret (header x-cron-secret or JSON body
@@ -218,9 +220,27 @@ export function rowFromFixture(f: ApiFixture) {
   };
 }
 
-// ---------------------------------------------------------------- request budget
+// ---------------------------------------------------------------- finishing a match (pure)
 
 const MINUTE = 60000;
+
+/** Minutes after kick-off when a match that left the live list counts as over even if it was last seen before 90'. */
+export const ASSUME_OVER_AFTER_MIN = 110;
+
+/**
+ * Final status for a linked match that is no longer in API-Football's live list, or null to wait.
+ * It counts as over when it was last seen in stoppage time (90'+), in extra time or penalties, or when
+ * ASSUME_OVER_AFTER_MIN minutes have passed since kick-off. ET -> AET, P -> PEN, anything else -> FT.
+ */
+export function finishedStatus(last: { status: string | null; elapsed: number | null }, kickoffMs: number, nowMs: number): string | null {
+  const s = last.status ?? '';
+  if (!LIVE_STATUSES.has(s)) return null; // never seen live: no score to keep
+  const lateInMatch = s === 'ET' || s === 'BT' || s === 'P' || (last.elapsed ?? 0) >= 90;
+  if (!lateInMatch && nowMs < kickoffMs + ASSUME_OVER_AFTER_MIN * MINUTE) return null;
+  return s === 'P' ? 'PEN' : s === 'ET' || s === 'BT' ? 'AET' : 'FT';
+}
+
+// ---------------------------------------------------------------- request budget
 
 /** Next 00:00 UTC after `nowMs` (API-Football resets the daily quota then). */
 export function quotaDayEnd(nowMs: number): number {
@@ -288,6 +308,7 @@ interface LiveRow {
   api_fixture_id: number | null;
   link_mode: 'auto' | 'manual';
   status_short: string | null;
+  elapsed: number | null;
 }
 
 /** Trims spaces, tabs, line breaks and one pair of wrapping quotes (a common copy-paste slip). */
@@ -388,7 +409,7 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
   const dayMatches = raw.filter((m) => isFootball(m.competitions?.sports?.name));
   if (!dayMatches.length) return json(200, { skipped: 'no_match' });
 
-  const rows = (((await rest(`match_live_scores?select=id,match_id,api_fixture_id,link_mode,status_short&match_id=in.(${dayMatches.map((m) => m.id).join(',')})`)) ?? []) as LiveRow[]);
+  const rows = (((await rest(`match_live_scores?select=id,match_id,api_fixture_id,link_mode,status_short,elapsed&match_id=in.(${dayMatches.map((m) => m.id).join(',')})`)) ?? []) as LiveRow[]);
   const rowByMatch = new Map(rows.map((r) => [r.match_id, r]));
   const notOver = dayMatches.filter((m) => !FINAL_STATUSES.has(rowByMatch.get(m.id)?.status_short ?? ''));
   // in play now: kicked off, not final, not turned off by a manager ("manual" without a fixture), and
@@ -410,7 +431,8 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
   const linkedLive = matches.filter((m) => rowByMatch.get(m.id)?.api_fixture_id);
   // a match that already passed its usual end and is still not final gets one check even when paced out
   const overdue = linkedLive.some((m) => Date.parse(m.start_at) + MATCH_LIVE_MIN * MINUTE < nowMs - 5 * MINUTE);
-  const canExtra = callsLeft() > finalChecksNeeded(nowMs, kickoffs);
+  // the requests kept back for final checks are spent here: one live=all after a match's usual end
+  const canExtra = callsLeft() > 0;
   if (sinceLast < intervalSec * 1000 - 5000 && !(overdue && canExtra && sinceLast >= 5 * MINUTE)) {
     return json(200, { skipped: 'interval', intervalSec: Number.isFinite(intervalSec) ? intervalSec : null });
   }
@@ -434,13 +456,13 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
   };
 
   const upserts: Json[] = [];
+  const finished: { id: string; status: string }[] = [];
   let error: string | null = null;
   try {
-    const live = Number.isFinite(intervalSec) ? await api('/fixtures?live=all') : [];
+    const live = await api('/fixtures?live=all');
     const byId = new Map(live.map((f) => [f.fixture.id, f]));
     const taken = new Set(rows.map((r) => r.api_fixture_id).filter((x): x is number => typeof x === 'number'));
     const candidates: FixtureForLink[] = live.map((f) => ({ id: f.fixture.id, date: f.fixture.date, home: f.teams.home.name, away: f.teams.away.name }));
-    const missing: number[] = [];
     const stamp = now.toISOString();
 
     for (const m of matches) {
@@ -449,11 +471,9 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
         const f = byId.get(row.api_fixture_id);
         if (f) upserts.push({ match_id: m.id, link_mode: row.link_mode, ...rowFromFixture(f), polled_at: stamp });
         else {
-          // gone from the live list: it ended. Only ask for it once it was seen live (a fixture linked by hand
-          // before kick-off may simply not have started yet) or its usual end has passed.
-          const pastEnd = Date.parse(m.start_at) + MATCH_LIVE_MIN * MINUTE <= nowMs;
-          const seenLive = LIVE_STATUSES.has(row.status_short ?? '');
-          if (pastEnd || (seenLive && Number.isFinite(intervalSec))) missing.push(row.api_fixture_id);
+          // gone from the live list: once it is late enough in the match, it ended. Keep the last score.
+          const st = finishedStatus({ status: row.status_short, elapsed: row.elapsed }, Date.parse(m.start_at), nowMs);
+          if (st) finished.push({ id: row.id, status: st });
         }
         continue;
       }
@@ -470,13 +490,12 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
       upserts.push({ match_id: m.id, link_mode: 'auto', ...rowFromFixture(byId.get(id)!), polled_at: stamp });
     }
 
-    if (missing.length && callsLeft() > 0 && (remaining == null || remaining > 0)) {
-      const ids = missing.slice(0, 20);
-      const done = await api(`/fixtures?ids=${ids.join('-')}`);
-      for (const f of done) {
-        const row = rows.find((r) => r.api_fixture_id === f.fixture.id);
-        if (row) upserts.push({ match_id: row.match_id, link_mode: row.link_mode, ...rowFromFixture(f), polled_at: stamp });
-      }
+    for (const f of finished) {
+      await rest(`match_live_scores?id=eq.${f.id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ status_short: f.status, polled_at: stamp }),
+      });
     }
 
     if (upserts.length) {
@@ -495,6 +514,7 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
   return json(error ? 502 : 200, {
     matches: matches.length,
     updated: upserts.length,
+    finished: finished.length,
     callsToday,
     remaining,
     nextInSec: Number.isFinite(intervalSec) ? intervalSec : null,
