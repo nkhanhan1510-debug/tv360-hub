@@ -62,6 +62,18 @@ describe('pickFixture', () => {
   it('refuses when only one team matches', () => {
     expect(pickFixture({ id: 'a', startAt: '2026-12-19T19:30:00.000Z', home: 'Leipzig', away: 'Ajax' }, fixtures)).toBeNull();
   });
+  it('links English city names to the club name API-Football uses', () => {
+    const night = [
+      { id: 10, date: '2026-12-19T14:30:00+00:00', home: 'FSV Mainz 05', away: '1. FC Köln' },
+      { id: 11, date: '2026-12-19T14:30:00+00:00', home: 'FC Augsburg', away: 'SC Paderborn 07' },
+    ];
+    expect(pickFixture({ id: 'm', startAt: '2026-12-19T14:30:00.000Z', home: 'Mainz 05', away: 'Cologne' }, night)).toBe(10);
+    expect(teamSimilarity('Nuremberg', '1. FC Nürnberg')).toBe(1);
+    expect(teamSimilarity('Hertha Berlin', 'Hertha BSC')).toBe(1);
+  });
+  it('does not take a reserve side for the first team', () => {
+    expect(teamSimilarity('Mainz 05', 'Mainz 05 II')).toBe(0);
+  });
 });
 
 describe('rowFromFixture', () => {
