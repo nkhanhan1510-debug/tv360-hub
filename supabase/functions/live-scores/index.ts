@@ -31,6 +31,9 @@ export const EXTRA_TIME_MAX_MIN = 180; // ...or up to this long while the API st
 export const MAX_INTERVAL_SEC = 30 * 60;
 const LINK_MAX_DIFF_MIN = 45; // sheet kick-off vs API kick-off
 const LINK_MIN_SCORE = 0.6;
+// pg_cron calls once a minute: call on the tick nearest the planned interval, not the one after it
+// (a 150 s plan used to give a call every 3 min; now every 2-3 min).
+const CRON_TOLERANCE_MS = 30_000;
 
 export const LIVE_STATUSES = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'SUSP', 'INT', 'LIVE']);
 export const FINAL_STATUSES = new Set(['FT', 'AET', 'PEN', 'PST', 'CANC', 'ABD', 'AWD', 'WO']);
@@ -109,6 +112,23 @@ const ALIASES: Record<string, string> = {
   'real': 'real madrid',
   'sporting cp': 'sporting cp',
   'sporting lisbon': 'sporting cp',
+  'hertha berlin': 'hertha bsc',
+  'munich 1860': '1860 munchen',
+  '1860 munich': '1860 munchen',
+};
+
+/** English / Vietnamese city names inside a club name -> the spelling API-Football uses ("Cologne" -> "1. FC Köln"). */
+const CITY_WORDS: Record<string, string> = {
+  cologne: 'koln',
+  munich: 'munchen',
+  nuremberg: 'nurnberg',
+  hanover: 'hannover',
+  brunswick: 'braunschweig',
+  seville: 'sevilla',
+  rome: 'roma',
+  turin: 'torino',
+  naples: 'napoli',
+  lisbon: 'lisboa',
 };
 
 /** Words that carry no identity (club form). */
@@ -126,7 +146,10 @@ export function normalizeTeam(raw: string): string {
     .trim();
   const direct = ALIASES[s];
   if (direct) return direct;
-  const words = s.split(' ').filter((w) => w && !STOP.has(w));
+  const words = s
+    .split(' ')
+    .filter((w) => w && !STOP.has(w))
+    .map((w) => CITY_WORDS[w] ?? w);
   const joined = words.join(' ');
   return ALIASES[joined] ?? joined;
 }
@@ -140,8 +163,9 @@ export function teamSimilarity(a: string, b: string): number {
   const cx = x.replace(/ /g, '');
   const cy = y.replace(/ /g, '');
   if (cx === cy) return 1;
-  // age groups / women must agree when either side names one
-  const tag = (s: string) => (s.match(/\b(u\d{2}|w|women|nu)\b/g) ?? []).map((t) => (t === 'nu' || t === 'women' ? 'w' : t)).sort().join(',');
+  // age groups / women / reserve sides must agree when either side names one
+  const tag = (s: string) =>
+    (s.match(/\b(u\d{2}|w|women|nu|ii)\b/g) ?? []).map((t) => (t === 'nu' || t === 'women' ? 'w' : t)).sort().join(',');
   if (tag(x) !== tag(y)) return 0;
   const shorter = cx.length <= cy.length ? cx : cy;
   const longer = cx.length <= cy.length ? cy : cx;
@@ -433,7 +457,7 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
   const overdue = linkedLive.some((m) => Date.parse(m.start_at) + MATCH_LIVE_MIN * MINUTE < nowMs - 5 * MINUTE);
   // the requests kept back for final checks are spent here: one live=all after a match's usual end
   const canExtra = callsLeft() > 0;
-  if (sinceLast < intervalSec * 1000 - 5000 && !(overdue && canExtra && sinceLast >= 5 * MINUTE)) {
+  if (sinceLast < intervalSec * 1000 - CRON_TOLERANCE_MS && !(overdue && canExtra && sinceLast >= 5 * MINUTE)) {
     return json(200, { skipped: 'interval', intervalSec: Number.isFinite(intervalSec) ? intervalSec : null });
   }
 
@@ -456,6 +480,7 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
   };
 
   const upserts: Json[] = [];
+  const unlinked: string[] = []; // matches in play that found no fixture in the live list (name check)
   const finished: { id: string; status: string }[] = [];
   let error: string | null = null;
   try {
@@ -485,7 +510,10 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
           : splitTitle(m.title);
       if (!teams) continue;
       const id = pickFixture({ id: m.id, startAt: m.start_at, home: teams[0], away: teams[1] }, candidates, taken);
-      if (id == null) continue;
+      if (id == null) {
+        if (Date.parse(m.start_at) <= nowMs) unlinked.push(m.title);
+        continue;
+      }
       taken.add(id);
       upserts.push({ match_id: m.id, link_mode: 'auto', ...rowFromFixture(byId.get(id)!), polled_at: stamp });
     }
@@ -515,6 +543,7 @@ async function handle(req: Request, env: (k: string) => string | undefined): Pro
     matches: matches.length,
     updated: upserts.length,
     finished: finished.length,
+    ...(unlinked.length ? { unlinked } : {}),
     callsToday,
     remaining,
     nextInSec: Number.isFinite(intervalSec) ? intervalSec : null,
