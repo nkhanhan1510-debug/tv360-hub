@@ -177,7 +177,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                 <button className="text-left font-medium hover:text-primary hover:underline" onClick={() => onOpen(m)}>
                   <MatchTitle match={m} />
                 </button>
-                <LiveScoreBadge matchId={m.id} className="ml-1.5" />
+                <LiveScoreBadge match={m} className="ml-1.5" />
                 {hot && <HotBadge className="ml-1.5" />}
                 {m.isExclusive && <ExclusiveBadge className="ml-1.5" />}
                 {hot && missing.length > 0 && (
@@ -325,7 +325,7 @@ function MatchCard({ m, meta, lookups, onOpen, compact, brands }: { m: Match; me
         <MatchTitle match={m} size="xs" />
         {m.isExclusive && <ExclusiveBadge className="ml-1" />}
       </div>
-      <LiveScoreBadge matchId={m.id} className="mt-0.5" />
+      <LiveScoreBadge match={m} className="mt-0.5" />
       <div className="mt-0.5 flex items-center gap-1">
         {meta.staffIds.length ? (
           meta.staffIds.map((id) => <StaffAvatar key={id} staffId={id} size="xs" />)
