@@ -77,6 +77,7 @@ Spec: `docs/specs/phase2-highlights.md`. Thứ tự WP0 → {WP1, WP3, WP7} → 
 - [x] Vercel live: https://tv360-hub.vercel.app (build 37s, trang đăng nhập Supabase hiện đúng; /matches trả 200 nhờ rewrite SPA). Supabase Auth: Site URL = domain Vercel; Redirect URLs = localhost:5173 + https://tv360-hub.vercel.app/**.
 - [!] Google API key CHƯA cho phép domain Vercel: Referer vercel → 403, localhost → 200. Chờ user thêm `https://tv360-hub.vercel.app/*` vào Website restrictions.
 ## Tỷ số trực tiếp (2026-12-17)
+- [x] 2026-12-21: đổi sang 2 trạng thái (Đang diễn ra theo giờ đá, Kết thúc + tỷ số cuối từ API, 1–3 request mỗi khung giờ). Migration `0018_live_scores_ket_thuc.sql`, bỏ cron `live-scores-finish`. Lý do: tài khoản API-Football Free bị khóa (nhiều khả năng do IP dùng chung của Supabase) và trận Leipzig bị ghi 1-0 giữa trận thành kết quả cuối. Chờ user: gộp PR, chạy 0018, deploy live-scores.
 - [x] Code: migration `0015_live_scores.sql` (bảng match_live_scores + live_score_meta, call_live_scores(), cron `live-scores` mỗi phút), Edge Function `supabase/functions/live-scores/index.ts` (1 file, không import), `src/features/liveScores/` (chip tỷ số, ô Tỷ số trực tiếp trong chi tiết trận, nối tay/tắt cho manager), collection `matchLiveScores` (OPTIONAL_COLLECTIONS: thiếu bảng không làm hỏng app).
 - Hiện ở trang Lịch thi đấu: bảng, thẻ tuần/tháng, chi tiết trận. Chỉ môn Bóng đá.
 - Kiểm chứng: typecheck sạch, 10 test mới pass, build OK; 8 test newsletter lỗi localStorage như trên main.
