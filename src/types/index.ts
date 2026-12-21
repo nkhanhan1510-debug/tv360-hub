@@ -521,7 +521,7 @@ export interface MatchAdBrand extends BaseEntity {
   brandId: ID;
 }
 /**
- * Live score of one match, written by the Edge Function `live-scores` (API-Football).
+ * Result of one match, written by the Edge Function `live-scores` (API-Football) once the match is over.
  * One row per match. Staff only read it; a manager may set `apiFixtureId` by hand (linkMode 'manual').
  */
 export type LiveLinkMode = 'auto' | 'manual';
@@ -542,6 +542,8 @@ export interface MatchLiveScore extends BaseEntity {
   awayName?: string | null;
   /** last time the function read this fixture from the API */
   polledAt?: ISODate | null;
+  /** how many times the function asked API-Football for the result */
+  attempts?: number | null;
 }
 export interface NewsletterAdBrand extends BaseEntity {
   newsletterId: ID;
