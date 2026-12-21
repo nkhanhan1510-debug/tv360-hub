@@ -14,7 +14,7 @@ export function useLiveScore(matchId: ID | null | undefined): MatchLiveScore | u
   return useMemo(() => (matchId ? rows.find((r) => r.matchId === matchId) : undefined), [rows, matchId]);
 }
 
-/** Current time, refreshed every `intervalMs` so "Đang diễn ra" turns into "Kết thúc" on its own. */
+/** Current time, refreshed every `intervalMs` so "ĐANG ĐÁ" turns into "KẾT THÚC" on its own. */
 export function useNowMs(intervalMs = 30_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

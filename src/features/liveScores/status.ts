@@ -1,6 +1,6 @@
 import type { MatchLiveScore } from '@/types';
 
-/** The chip shows "Đang diễn ra" for this long after kick-off (no API request), then "Kết thúc". */
+/** The chip shows "ĐANG ĐÁ" for this long after kick-off (no API request), then "KẾT THÚC". */
 export const PLAYING_MIN = 120;
 
 /** Status labels for the match drawer. */
@@ -57,9 +57,9 @@ export function chipInfo(startAt: string, row: MatchLiveScore | null | undefined
   if (isUnfollowed(row)) return null;
   const phase = matchPhase(startAt, row, nowMs);
   if (phase === 'before') return null;
-  if (phase === 'playing') return { phase, label: 'Đang diễn ra', score: '' };
+  if (phase === 'playing') return { phase, label: 'ĐANG ĐÁ', score: '' };
   if (phase === 'calledOff') return { phase, label: LIVE_STATUS_LABEL[row?.statusShort ?? ''] ?? 'Hoãn', score: '' };
   const s = row?.statusShort;
-  const label = s === 'AET' ? 'Kết thúc (HP)' : s === 'PEN' ? 'Kết thúc (PEN)' : 'Kết thúc';
+  const label = s === 'AET' ? 'KẾT THÚC (HP)' : s === 'PEN' ? 'KẾT THÚC (PEN)' : 'KẾT THÚC';
   return { phase, label, score: scoreText(row) };
 }
