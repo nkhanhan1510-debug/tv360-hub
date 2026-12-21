@@ -247,7 +247,7 @@ export function MatchDetailDrawer({ matchId, onClose, onEdit, onClone }: MatchDe
 
         {isManager &&
           mergeCands.map(({ match: cand }) => (
-            <div key={cand.id} role="note" data-testid="merge-banner" className="flex flex-wrap items-center gap-2 rounded-md bg-yellow-50 px-3 py-2 text-sm">
+            <div key={cand.id} role="note" data-testid="merge-banner" className="flex flex-wrap items-center gap-2 rounded-md bg-yellow-50 px-3 py-2 text-sm dark:bg-yellow-400/10">
               <span className="min-w-0 flex-1">
                 Có thể trùng trận «{cand.title}» (đã biến mất khỏi Sheet) — có {assignments.filter((a) => a.matchId === cand.id && isActiveAssignment(a)).length} phân công,{' '}
                 {contentLinks.filter((l) => l.ownerType === 'match' && l.ownerId === cand.id && l.url.trim()).length} link.

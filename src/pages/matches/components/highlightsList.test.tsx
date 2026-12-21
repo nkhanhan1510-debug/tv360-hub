@@ -63,6 +63,7 @@ describe('highlights list UI', () => {
     const normalRow = rows.find((r) => within(r).queryByText('Normal match'))!;
     expect(hotRow.className).toContain('border-yellow-400');
     expect(hotRow.className).toContain('bg-yellow-50');
+    expect(hotRow.className).toContain('dark:bg-yellow-400/10');
     expect(normalRow.className).not.toContain('bg-yellow-50');
   });
 
