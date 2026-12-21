@@ -147,7 +147,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
               key={m.id}
               data-hot={hot ? 'true' : undefined}
               selected={selected.has(m.id)}
-              className={cn(m.status === 'cancelled' && 'opacity-50', hot && 'hot-row border-l-4 border-yellow-400 bg-yellow-50')}
+              className={cn(m.status === 'cancelled' && 'opacity-50', hot && 'hot-row border-l-4 border-yellow-400 bg-yellow-50 dark:bg-yellow-400/10')}
             >
               <TD>
                 <input
@@ -296,7 +296,7 @@ function MatchCard({ m, meta, lookups, onOpen, compact, brands }: { m: Match; me
       onClick={() => onOpen(m)}
       className={cn(
         'w-full rounded-md border border-l-4 border-border bg-surface p-1.5 text-left transition-shadow hover:shadow-md',
-        hot && 'border-l-yellow-400 bg-yellow-50',
+        hot && 'border-l-yellow-400 bg-yellow-50 dark:bg-yellow-400/10',
         m.status === 'cancelled' && 'opacity-50 line-through',
       )}
       data-hot={hot ? 'true' : undefined}
