@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest';
 import {
   checkCronSecret,
   cleanSecret,
-  finalChecksNeeded,
-  finishedStatus,
+  isAccountError,
+  isDue,
   normalizeTeam,
   pickFixture,
-  planIntervalSec,
   quotaDayEnd,
-  remainingLiveMs,
+  resultDays,
   rowFromFixture,
   splitTitle,
   teamSimilarity,
 } from '../../../supabase/functions/live-scores/index';
-import { isFootballSport, parseFixtureId } from './LiveScorePanel';
-import { isFinalStatus, isLiveStatus, isUnfollowed, minuteText, scoreText } from './status';
+import { parseFixtureId } from './LiveScorePanel';
+import { isFootballSport } from './sport';
+import { chipInfo, isFinalStatus, isUnfollowed, matchPhase, scoreText } from './status';
 import type { MatchLiveScore } from '@/types';
 
 const row = (p: Partial<MatchLiveScore>): MatchLiveScore =>
@@ -62,6 +62,18 @@ describe('pickFixture', () => {
   it('refuses when only one team matches', () => {
     expect(pickFixture({ id: 'a', startAt: '2026-12-19T19:30:00.000Z', home: 'Leipzig', away: 'Ajax' }, fixtures)).toBeNull();
   });
+  it('links English city names to the club name API-Football uses', () => {
+    const night = [
+      { id: 10, date: '2026-12-19T14:30:00+00:00', home: 'FSV Mainz 05', away: '1. FC Köln' },
+      { id: 11, date: '2026-12-19T14:30:00+00:00', home: 'FC Augsburg', away: 'SC Paderborn 07' },
+    ];
+    expect(pickFixture({ id: 'm', startAt: '2026-12-19T14:30:00.000Z', home: 'Mainz 05', away: 'Cologne' }, night)).toBe(10);
+    expect(teamSimilarity('Nuremberg', '1. FC Nürnberg')).toBe(1);
+    expect(teamSimilarity('Hertha Berlin', 'Hertha BSC')).toBe(1);
+  });
+  it('does not take a reserve side for the first team', () => {
+    expect(teamSimilarity('Mainz 05', 'Mainz 05 II')).toBe(0);
+  });
 });
 
 describe('rowFromFixture', () => {
@@ -77,19 +89,14 @@ describe('rowFromFixture', () => {
 });
 
 describe('status helpers', () => {
-  it('formats score and minute', () => {
-    expect(scoreText(row({ homeGoals: 2, awayGoals: 1 }))).toBe('2 - 1');
-    expect(scoreText(row({ homeGoals: 1, awayGoals: 1, homePen: 4, awayPen: 3 }))).toBe('1 - 1 (4-3 pen)');
+  it('shows a score only for a final result', () => {
+    expect(scoreText(row({ statusShort: 'FT', homeGoals: 2, awayGoals: 1 }))).toBe('2 - 1');
+    expect(scoreText(row({ statusShort: 'PEN', homeGoals: 1, awayGoals: 1, homePen: 4, awayPen: 3 }))).toBe('1 - 1 (4-3 pen)');
+    // a half-time score left by the old version is never shown as the result
+    expect(scoreText(row({ statusShort: '2H', homeGoals: 1, awayGoals: 0 }))).toBe('');
     expect(scoreText(row({}))).toBe('');
-    expect(minuteText(row({ statusShort: '2H', elapsed: 67 }))).toBe("67'");
-    expect(minuteText(row({ statusShort: '1H', elapsed: 45, extraTime: 2 }))).toBe("45+2'");
-    expect(minuteText(row({ statusShort: 'HT' }))).toBe('HT');
-    expect(minuteText(row({ statusShort: 'FT' }))).toBe('Hết giờ');
-    expect(minuteText(row({ statusShort: 'PEN' }))).toBe('Hết giờ (PEN)');
   });
-  it('knows live, final and unfollowed', () => {
-    expect(isLiveStatus('HT')).toBe(true);
-    expect(isLiveStatus('FT')).toBe(false);
+  it('knows final and unfollowed', () => {
     expect(isFinalStatus('PEN')).toBe(true);
     expect(isFinalStatus('PST')).toBe(false);
     expect(isUnfollowed(row({ linkMode: 'manual', apiFixtureId: null }))).toBe(true);
@@ -104,65 +111,57 @@ describe('status helpers', () => {
   });
 });
 
-describe('request budget', () => {
-  // times in Vietnam (UTC+7); the free quota resets at 00:00 UTC = 07:00 VN
-  const vn = (iso: string) => Date.parse(`${iso}+07:00`);
-  const MIN = 60000;
-
-  it('resets at 00:00 UTC', () => {
-    expect(new Date(quotaDayEnd(vn('2026-12-19T21:30:00'))).toISOString()).toBe('2026-12-20T00:00:00.000Z');
+describe('two states: Đang diễn ra -> Kết thúc', () => {
+  const start = '2026-12-19T17:30:00.000Z';
+  const at = (min: number) => Date.parse(start) + min * 60000;
+  it('nothing before kick-off, Đang diễn ra for 120 minutes, then Kết thúc', () => {
+    expect(chipInfo(start, undefined, at(-5))).toBeNull();
+    expect(chipInfo(start, undefined, at(0))).toEqual({ phase: 'playing', label: 'Đang diễn ra', score: '' });
+    expect(chipInfo(start, undefined, at(119))?.phase).toBe('playing');
+    expect(chipInfo(start, undefined, at(120))).toEqual({ phase: 'ended', label: 'Kết thúc', score: '' });
   });
-
-  it('counts overlapping matches once and stops at the reset', () => {
-    const k = [vn('2026-12-19T21:30:00'), vn('2026-12-19T21:30:00'), vn('2026-12-20T00:30:00')];
-    expect(remainingLiveMs(vn('2026-12-19T21:30:00'), k) / MIN).toBe(230);
-    expect(remainingLiveMs(vn('2026-12-19T22:30:00'), k) / MIN).toBe(170);
-    // a match after 07:00 VN belongs to the next quota day
-    expect(remainingLiveMs(vn('2026-12-20T06:00:00'), [vn('2026-12-20T06:00:00')]) / MIN).toBe(60);
+  it('shows the result once it arrives', () => {
+    const r = row({ statusShort: 'FT', homeGoals: 2, awayGoals: 0 });
+    expect(chipInfo(start, r, at(125))).toEqual({ phase: 'ended', label: 'Kết thúc', score: '2 - 0' });
+    expect(chipInfo(start, row({ statusShort: 'AET', homeGoals: 2, awayGoals: 1 }), at(200))?.label).toBe('Kết thúc (HP)');
   });
-
-  it('keeps one final check per kick-off time', () => {
-    const k = [vn('2026-12-18T03:00:00'), vn('2026-12-18T03:00:00'), vn('2026-12-18T00:45:00')];
-    expect(finalChecksNeeded(vn('2026-12-18T00:45:00'), k)).toBe(2);
-    expect(finalChecksNeeded(vn('2026-12-18T03:30:00'), k)).toBe(1);
+  it('keeps Leipzig-Dortmund (1-0 at 16 minutes, stamped FT by 0017) out of the result once 0018 clears it', () => {
+    expect(chipInfo(start, row({ statusShort: null, homeGoals: null, awayGoals: null }), at(300))).toEqual({ phase: 'ended', label: 'Kết thúc', score: '' });
   });
-
-  it('calls every minute on a quiet night and slows down on a busy day', () => {
-    const quiet = [vn('2026-12-18T03:00:00')];
-    expect(planIntervalSec({ nowMs: vn('2026-12-18T03:00:00'), kickoffsMs: quiet, callsLeft: 95 })).toBe(74);
-    // 850 live minutes, 10 kick-off times
-    const busy = ['14:45', '15:30', '17:00', '17:30', '19:15', '19:30', '20:45', '21:30', '23:00'].map((t) => vn(`2026-11-04T${t}:00`));
-    busy.push(vn('2026-11-05T01:15:00'));
-    const sec = planIntervalSec({ nowMs: vn('2026-11-04T14:45:00'), kickoffsMs: busy, callsLeft: 95 });
-    expect(sec).toBeGreaterThan(8 * 60);
-    expect(sec).toBeLessThan(12 * 60);
-  });
-
-  it('leaves only final checks when the budget is gone', () => {
-    const k = [vn('2026-12-18T03:00:00')];
-    expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 1 })).toBe(Infinity);
-    expect(planIntervalSec({ nowMs: vn('2026-12-18T03:10:00'), kickoffsMs: k, callsLeft: 10, minSec: 120 })).toBe(Math.ceil((105 * 60) / 9));
+  it('handles postponed and turned-off matches', () => {
+    expect(matchPhase(start, row({ statusShort: 'PST' }), at(-60))).toBe('calledOff');
+    expect(chipInfo(start, row({ statusShort: 'PST' }), at(30))?.label).toBe('Hoãn');
+    expect(chipInfo(start, row({ linkMode: 'manual', apiFixtureId: null }), at(30))).toBeNull();
   });
 });
 
-describe('finishing a match that left the live list', () => {
-  const k = Date.parse('2026-12-17T20:00:00Z');
+describe('when to fetch the result', () => {
+  const k = Date.parse('2026-12-19T17:30:00Z');
   const at = (min: number) => k + min * 60000;
-  it('marks it finished when last seen at 90+ (last night: 2H 90+3)', () => {
-    expect(finishedStatus({ status: '2H', elapsed: 90 }, k, at(114))).toBe('FT');
+  const iso = (min: number) => new Date(at(min)).toISOString();
+  it('first check 120 minutes after kick-off, none before', () => {
+    expect(isDue(k, undefined, at(119))).toBe(false);
+    expect(isDue(k, undefined, at(120))).toBe(true);
   });
-  it('waits when it was last seen earlier in the match, until 110 minutes after kick-off', () => {
-    expect(finishedStatus({ status: '2H', elapsed: 70 }, k, at(85))).toBeNull();
-    expect(finishedStatus({ status: 'HT', elapsed: 45 }, k, at(60))).toBeNull();
-    expect(finishedStatus({ status: '2H', elapsed: 80 }, k, at(110))).toBe('FT');
+  it('waits 15 minutes between checks, at most 3, never after 240 minutes', () => {
+    expect(isDue(k, { status_short: null, polled_at: iso(121), attempts: 1 }, at(130))).toBe(false);
+    expect(isDue(k, { status_short: null, polled_at: iso(121), attempts: 1 }, at(137))).toBe(true);
+    expect(isDue(k, { status_short: null, polled_at: iso(150), attempts: 3 }, at(170))).toBe(false);
+    expect(isDue(k, undefined, at(241))).toBe(false);
   });
-  it('keeps extra time and penalties apart', () => {
-    expect(finishedStatus({ status: 'ET', elapsed: 120 }, k, at(140))).toBe('AET');
-    expect(finishedStatus({ status: 'P', elapsed: 120 }, k, at(150))).toBe('PEN');
+  it('stops once there is a final status or the score is turned off', () => {
+    expect(isDue(k, { status_short: 'FT', polled_at: null }, at(130))).toBe(false);
+    expect(isDue(k, { status_short: 'PST', polled_at: null }, at(130))).toBe(false);
+    expect(isDue(k, { status_short: null, polled_at: null, link_mode: 'manual', api_fixture_id: null }, at(130))).toBe(false);
   });
-  it('leaves rows that were never seen live', () => {
-    expect(finishedStatus({ status: null, elapsed: null }, k, at(200))).toBeNull();
-    expect(finishedStatus({ status: 'FT', elapsed: 90 }, k, at(200))).toBeNull();
+  it('asks one day at a time (UTC) and resets the quota at 00:00 UTC', () => {
+    expect(resultDays([k, at(60), Date.parse('2026-12-20T00:30:00Z')])).toEqual(['2026-12-19', '2026-12-20']);
+    expect(new Date(quotaDayEnd(k)).toISOString()).toBe('2026-12-20T00:00:00.000Z');
+  });
+  it('tells an account refusal from other errors', () => {
+    expect(isAccountError({ access: 'Your account is suspended, check on the dashboard.' })).toBe(true);
+    expect(isAccountError({ token: 'Error/Missing application key.' })).toBe(true);
+    expect(isAccountError({ plan: 'Free plans do not have access to this season.' })).toBe(false);
   });
 });
 

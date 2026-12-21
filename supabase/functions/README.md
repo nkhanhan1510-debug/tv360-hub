@@ -107,30 +107,25 @@ npx supabase functions deploy purge-storage --no-verify-jwt
 
 Cần migration 0012 (RPC `purge_storage_candidates`, các cột `published_at`, `duration_sec`, `auto_fields`) đã chạy trước.
 
-## `live-scores` (tỷ số trực tiếp, API-Football)
+## `live-scores` (kết quả trận, API-Football) — bản 2 trạng thái (0018, 2026-12-21)
 
-Ghi tỷ số vào bảng `match_live_scores` (migration `0015_live_scores.sql`); web nhận qua realtime và hiện ở trang
-**Lịch thi đấu** (chip đỏ cạnh tên trận + ô "Tỷ số trực tiếp" trong chi tiết trận).
+Web tự hiện chip **Đang diễn ra** trong 120 phút từ giờ bóng lăn (chỉ môn Bóng đá, không gọi API), sau đó **Kết thúc**.
+Function chỉ lấy **kết quả cuối** vào bảng `match_live_scores`; web nhận qua realtime và hiện "Kết thúc 2 - 0".
 
-- pg_cron gọi `public.call_live_scores()` mỗi phút, nhưng hàm SQL chỉ gọi Edge Function khi có trận **Bóng đá**
-  đang đá (đã bắt đầu, chưa quá 130 phút, chưa có kết quả cuối). Ngoài giờ đá không tốn lượt nào.
-- **Chia lượt theo lịch** (gói Free 100 lượt/ngày, reset 00:00 UTC = 07:00 VN; dùng tối đa `LIVE_DAILY_CAP` = 95):
-  mỗi lần chạy, function tính số phút còn bóng lăn tới 07:00 VN (các trận đá cùng giờ chỉ tính một lần), để dành
-  1 lượt cho mỗi giờ bóng lăn để lấy tỷ số cuối, rồi chia đều số lượt còn lại. Khoảng cách không dưới
-  `LIVE_MIN_INTERVAL_SEC` (mặc định 60 giây).
-  Theo lịch "Lịch trực thể thao" (các tab đang đồng bộ): ngày đông nhất 24–25/11/2026 có 27 trận của 3 giải, bóng lăn
-  810 phút → 95 lượt, cập nhật khoảng 10 phút/lần. Đêm chỉ có 1 khung giờ (C1 03:00) → khoảng 1 phút/lần.
-  Số đọc được từ API-Football (`x-ratelimit-requests-remaining`) cũng được tính, nên lượt gọi thử bằng tay không làm vượt 100.
-- Mỗi lượt: `GET /fixtures?live=all` (1 request). Trận chưa nối được tự nối theo tên 2 đội + giờ đá (lệch ≤ 45 phút).
-  Trận đã nối mà không còn trong danh sách live (vừa hết giờ) → thêm 1 request `GET /fixtures?ids=...` để lấy tỷ số cuối.
-- Không nhận ra trận (tên đội khác quá xa) → manager mở chi tiết trận → **Nối tay** bằng ID trận API-Football, hoặc **Tắt**.
-- Dùng lại Vault secrets của 0012 (`purge_storage_url`, `purge_secret`, `reminders_key`): URL `live-scores` suy ra từ
-  `purge_storage_url`. Muốn URL riêng: `select vault.create_secret('<url>', 'live_scores_url');`
+- pg_cron gọi `public.call_live_scores()` mỗi phút, nhưng hàm SQL (0018) chỉ gọi Edge Function khi có trận Bóng đá
+  đã bóng lăn 120–240 phút, chưa có kết quả, chưa hỏi trong 15 phút qua và hỏi chưa tới 3 lần.
+- Mỗi lần chạy: `GET /fixtures?date=<ngày UTC>` (1 request cho cả ngày), tự nối trận theo tên 2 đội + giờ đá
+  (hoặc ID manager nối tay), chỉ ghi khi API báo trận đã xong (FT/AET/PEN, hoặc hoãn/hủy). Chưa xong thì 15 phút
+  sau hỏi lại. Một khung giờ đá thường tốn 1 request, trận có hiệp phụ 2–3 request.
+- Tài khoản API bị từ chối (khóa, sai key) → ngừng gọi tới 07:00 VN, `live_score_meta.last_error` bắt đầu bằng `blocked:`.
+  Lỗi khác → chờ 15 phút mới thử lại.
+- Lưu ý: API-Football có thể khóa tài khoản Free gọi từ IP dùng chung (Supabase Edge Functions nằm trong danh sách),
+  bất kể gọi ít hay nhiều.
 
 ### Deploy
 
-1. SQL Editor: chạy `supabase/migrations/0015_live_scores.sql`, rồi `0016_live_scores_auth.sql` (cắt khoảng trắng
-   ở giá trị Vault và gửi secret cả ở header lẫn body, như 0013 đã làm cho purge-storage).
+1. SQL Editor: chạy lần lượt `0015_live_scores.sql`, `0016_live_scores_auth.sql`, `0017_live_scores_het_gio.sql`,
+   `0018_live_scores_ket_thuc.sql` (0018 bỏ cron `live-scores-finish` của 0017 và đặt lại điều kiện gọi function).
 2. Secret `API_FOOTBALL_KEY` (Dashboard → Edge Functions → Secrets).
 3. `npx supabase functions deploy live-scores --no-verify-jwt`
    (hoặc Dashboard → Edge Functions → Deploy a new function → Via editor, tên `live-scores`, dán `index.ts`, tắt "Verify JWT").

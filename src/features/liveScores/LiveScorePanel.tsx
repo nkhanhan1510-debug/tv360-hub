@@ -4,20 +4,9 @@ import { db } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatVN } from '@/lib/time';
 import type { Match } from '@/types';
-import { hasScore, isFinalStatus, isLiveStatus, isUnfollowed, LIVE_STATUS_LABEL, minuteText } from './status';
-import { useLiveScore } from './useLiveScores';
+import { chipInfo, isUnfollowed, scoreText } from './status';
+import { useLiveScore, useNowMs } from './useLiveScores';
 import { nameOverlap, TeamLogo, useMatchTeams } from '@/features/teamLogos';
-
-/** Football only: the Edge Function reads API-Football. */
-export const isFootballSport = (name?: string | null) =>
-  ['bong da', 'football', 'soccer'].includes(
-    (name ?? '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[đĐ]/g, 'd')
-      .toLowerCase()
-      .trim(),
-  );
 
 /** Parses an API-Football fixture id, or a link that ends with one. */
 export function parseFixtureId(input: string): number | null {
@@ -32,7 +21,7 @@ export interface LiveScorePanelProps {
   canManage: boolean;
 }
 
-/** Score box in the match drawer + manual fixture link for managers. */
+/** Result box in the match drawer ("Đang diễn ra" / "Kết thúc a-b") + manual fixture link for managers. */
 export function LiveScorePanel({ match, canManage }: LiveScorePanelProps) {
   const row = useLiveScore(match.id);
   const teams = useMatchTeams(match);
@@ -47,12 +36,14 @@ export function LiveScorePanel({ match, canManage }: LiveScorePanelProps) {
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
 
-  const live = isLiveStatus(row?.statusShort);
-  const final = isFinalStatus(row?.statusShort);
+  const nowMs = useNowMs();
   const off = isUnfollowed(row);
+  const info = chipInfo(match.startAt, row, nowMs);
+  const playing = info?.phase === 'playing';
+  const score = scoreText(row);
 
   const save = (patch: { apiFixtureId: number | null; linkMode: 'auto' | 'manual' }) => {
-    const reset = { statusShort: null, elapsed: null, extraTime: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, homeName: null, awayName: null, polledAt: null };
+    const reset = { statusShort: null, elapsed: null, extraTime: null, homeGoals: null, awayGoals: null, homePen: null, awayPen: null, homeName: null, awayName: null, polledAt: null, attempts: 0 };
     if (row) db.update('matchLiveScores', row.id, { ...patch, ...reset });
     else db.insert('matchLiveScores', { matchId: match.id, ...patch, ...reset });
   };
@@ -66,25 +57,24 @@ export function LiveScorePanel({ match, canManage }: LiveScorePanelProps) {
   };
 
   return (
-    <section aria-label="Tỷ số trực tiếp" className="mb-3 rounded-md border border-border p-3">
+    <section aria-label="Kết quả trận" className="mb-3 rounded-md border border-border p-3">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Tỷ số trực tiếp</h3>
-        {row?.statusShort && (
-          <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', live ? 'bg-red-600 text-white' : 'bg-bg-muted text-fg-muted')}>
-            {live && <span aria-hidden className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-white align-middle" />}
-            {LIVE_STATUS_LABEL[row.statusShort] ?? row.statusShort}
-            {live && minuteText(row) && minuteText(row) !== 'HT' ? ` · ${minuteText(row)}` : ''}
+        <h3 className="text-sm font-semibold">Kết quả</h3>
+        {info && (
+          <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', playing ? 'bg-red-600 text-white' : 'bg-bg-muted text-fg-muted')}>
+            {playing && <span aria-hidden className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-white align-middle" />}
+            {info.label}
           </span>
         )}
       </div>
 
-      {row && hasScore(row) ? (
+      {row && score ? (
         <div className="flex items-center justify-center gap-3 py-1 text-center">
           <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 text-sm font-medium">
             <span className="truncate">{row.homeName}</span>
             <TeamLogo {...logoFor(row.homeName)} size="md" />
           </span>
-          <span className={cn('text-2xl font-bold tabular-nums', live && 'text-red-600')}>
+          <span className="text-2xl font-bold tabular-nums">
             {row.homeGoals} - {row.awayGoals}
           </span>
           <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-medium">
@@ -95,14 +85,14 @@ export function LiveScorePanel({ match, canManage }: LiveScorePanelProps) {
       ) : (
         <p className="text-xs text-fg-muted">
           {off
-            ? 'Đã tắt tỷ số trực tiếp cho trận này.'
-            : row?.apiFixtureId
-              ? 'Đã nối trận, tỷ số hiện khi trận bắt đầu.'
-              : 'Tỷ số tự hiện khi trận bắt đầu, nếu hệ thống nhận ra trận trên API-Football.'}
+            ? 'Đã tắt kết quả cho trận này.'
+            : info?.phase === 'ended'
+              ? 'Chưa lấy được tỷ số cuối từ API-Football.'
+              : 'Tỷ số hiện khi trận kết thúc, khoảng 2 tiếng sau giờ bóng lăn.'}
         </p>
       )}
       {row && row.homePen != null && row.awayPen != null && <p className="text-center text-xs text-fg-muted">Luân lưu {row.homePen}-{row.awayPen}</p>}
-      {row?.polledAt && (live || final) && <p className="mt-1 text-center text-[11px] text-fg-muted">Cập nhật {formatVN(row.polledAt, 'HH:mm')}</p>}
+      {row?.polledAt && score && <p className="mt-1 text-center text-[11px] text-fg-muted">Cập nhật {formatVN(row.polledAt, 'HH:mm')}</p>}
 
       {canManage && (
         <div className="mt-2 border-t border-border pt-2 text-xs">
