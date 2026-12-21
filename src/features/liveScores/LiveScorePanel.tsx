@@ -21,7 +21,7 @@ export interface LiveScorePanelProps {
   canManage: boolean;
 }
 
-/** Result box in the match drawer ("Đang diễn ra" / "Kết thúc a-b") + manual fixture link for managers. */
+/** Result box in the match drawer ("ĐANG ĐÁ" / "KẾT THÚC a-b") + manual fixture link for managers. */
 export function LiveScorePanel({ match, canManage }: LiveScorePanelProps) {
   const row = useLiveScore(match.id);
   const teams = useMatchTeams(match);
@@ -61,7 +61,7 @@ export function LiveScorePanel({ match, canManage }: LiveScorePanelProps) {
       <div className="mb-1 flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Kết quả</h3>
         {info && (
-          <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', playing ? 'bg-red-600 text-white' : 'bg-bg-muted text-fg-muted')}>
+          <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide', playing ? 'bg-red-600 text-white' : info.phase === 'ended' ? 'bg-green-700 text-white' : 'bg-bg-muted text-fg-muted')}>
             {playing && <span aria-hidden className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-white align-middle" />}
             {info.label}
           </span>

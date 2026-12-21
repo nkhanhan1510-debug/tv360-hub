@@ -111,22 +111,22 @@ describe('status helpers', () => {
   });
 });
 
-describe('two states: Đang diễn ra -> Kết thúc', () => {
+describe('two states: ĐANG ĐÁ -> KẾT THÚC', () => {
   const start = '2026-12-19T17:30:00.000Z';
   const at = (min: number) => Date.parse(start) + min * 60000;
-  it('nothing before kick-off, Đang diễn ra for 120 minutes, then Kết thúc', () => {
+  it('nothing before kick-off, ĐANG ĐÁ for 120 minutes, then KẾT THÚC', () => {
     expect(chipInfo(start, undefined, at(-5))).toBeNull();
-    expect(chipInfo(start, undefined, at(0))).toEqual({ phase: 'playing', label: 'Đang diễn ra', score: '' });
+    expect(chipInfo(start, undefined, at(0))).toEqual({ phase: 'playing', label: 'ĐANG ĐÁ', score: '' });
     expect(chipInfo(start, undefined, at(119))?.phase).toBe('playing');
-    expect(chipInfo(start, undefined, at(120))).toEqual({ phase: 'ended', label: 'Kết thúc', score: '' });
+    expect(chipInfo(start, undefined, at(120))).toEqual({ phase: 'ended', label: 'KẾT THÚC', score: '' });
   });
   it('shows the result once it arrives', () => {
     const r = row({ statusShort: 'FT', homeGoals: 2, awayGoals: 0 });
-    expect(chipInfo(start, r, at(125))).toEqual({ phase: 'ended', label: 'Kết thúc', score: '2 - 0' });
-    expect(chipInfo(start, row({ statusShort: 'AET', homeGoals: 2, awayGoals: 1 }), at(200))?.label).toBe('Kết thúc (HP)');
+    expect(chipInfo(start, r, at(125))).toEqual({ phase: 'ended', label: 'KẾT THÚC', score: '2 - 0' });
+    expect(chipInfo(start, row({ statusShort: 'AET', homeGoals: 2, awayGoals: 1 }), at(200))?.label).toBe('KẾT THÚC (HP)');
   });
   it('keeps Leipzig-Dortmund (1-0 at 16 minutes, stamped FT by 0017) out of the result once 0018 clears it', () => {
-    expect(chipInfo(start, row({ statusShort: null, homeGoals: null, awayGoals: null }), at(300))).toEqual({ phase: 'ended', label: 'Kết thúc', score: '' });
+    expect(chipInfo(start, row({ statusShort: null, homeGoals: null, awayGoals: null }), at(300))).toEqual({ phase: 'ended', label: 'KẾT THÚC', score: '' });
   });
   it('handles postponed and turned-off matches', () => {
     expect(matchPhase(start, row({ statusShort: 'PST' }), at(-60))).toBe('calledOff');
