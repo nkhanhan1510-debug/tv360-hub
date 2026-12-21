@@ -504,7 +504,7 @@ export default function MySchedulePage() {
                       {pending && (
                         <StatusBadge kind="swap" status={pending.status} />
                       )}
-                      <LiveScoreBadge matchId={m.id} />
+                      <LiveScoreBadge match={m} />
                     </div>
                     <MatchTitle match={m} block size="md" className="font-semibold" />
                     <MatchAdMarks match={m} />
