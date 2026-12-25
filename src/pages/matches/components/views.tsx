@@ -15,7 +15,7 @@ import { addMonths, monthStartStr, type DateScope } from '../lib/filters';
 import { HotBadge } from './HotBadge';
 import { RoleCell } from './RoleCell';
 import { EMPTY_META, type MatchMeta } from '../lib/useMatchData';
-import type { SheetLookups } from '../lib/pure';
+import { stageNameOf, type SheetLookups } from '../lib/pure';
 import { MatchTitle } from '@/features/teamLogos';
 
 export interface ViewProps {
@@ -120,7 +120,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
           <TH>Ngày</TH>
           <TH>Thứ</TH>
           <TH>Giải</TH>
-          <TH>Bảng</TH>
+          <TH className="whitespace-nowrap">Vòng/Bảng</TH>
           <TH>Trận</TH>
           <TH>Giờ</TH>
           <TH>Phụ trách</TH>
@@ -172,7 +172,7 @@ export function MatchTableView({ matches, meta, lookups, onOpen, selected, onTog
                   <span className="text-xs">{lookups.competitions.get(m.competitionId)?.shortName || lookups.competitions.get(m.competitionId)?.name || '—'}</span>
                 </div>
               </TD>
-              <TD className="text-fg-muted">{(m.stageId && lookups.stages.get(m.stageId)?.name) || '—'}</TD>
+              <TD className="whitespace-nowrap text-fg-muted">{stageNameOf(m, lookups.stages) || '—'}</TD>
               <TD className="min-w-[180px]">
                 <button className="text-left font-medium hover:text-primary hover:underline" onClick={() => onOpen(m)}>
                   <MatchTitle match={m} />
