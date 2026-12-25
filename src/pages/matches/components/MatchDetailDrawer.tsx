@@ -19,6 +19,7 @@ import { AdLinkModal } from './AdLinkModal';
 import { LinksPanel } from './LinksPanel';
 import { useMatchAds } from '../lib/useMatchAds';
 import { assignStaff, deleteMatches, generateTasks, templatesFor, unassign } from '../lib/ops';
+import { sheetStageName } from '../lib/pure';
 import { MatchTitle } from '@/features/teamLogos';
 
 export interface MatchDetailDrawerProps {
@@ -209,7 +210,7 @@ export function MatchDetailDrawer({ matchId, onClose, onEdit, onClone }: MatchDe
           <Row k="Môn / Mùa">
             {sport?.name ?? '—'} {season ? `· ${season.name}` : ''}
           </Row>
-          <Row k="Bảng / Vòng">{stage?.name ?? '—'}</Row>
+          <Row k="Vòng/Bảng">{stage?.name || sheetStageName(match) || '—'}</Row>
           <Row k="Thời gian">
             {formatVN(match.startAt, 'HH:mm dd/MM')} → {formatVN(matchEnd(match), 'HH:mm dd/MM')} ({match.durationMin} phút)
             {(match.bufferBeforeMin || match.bufferAfterMin) > 0 && (

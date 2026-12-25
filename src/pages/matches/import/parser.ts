@@ -84,7 +84,7 @@ export const IMPORT_FIELDS: { key: ImportField; label: string; required?: boolea
   { key: 'date', label: 'Ngày', required: true, hint: '25/9, 25/09/2026, 2026-09-25' },
   { key: 'weekday', label: 'Thứ', hint: 'Dùng để đối chiếu (T2…CN)' },
   { key: 'competition', label: 'Giải đấu', hint: 'Có thể chọn giải mặc định nếu không có cột' },
-  { key: 'stage', label: 'Bảng / Vòng / Chặng' },
+  { key: 'stage', label: 'Vòng/Bảng' },
   { key: 'title', label: 'Trận đấu / Sự kiện', hint: '"Hà Lan vs Đức", "A - B", "A v B"' },
   { key: 'home', label: 'Đội nhà (cột riêng)' },
   { key: 'away', label: 'Đội khách (cột riêng)' },

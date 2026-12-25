@@ -1,6 +1,6 @@
 import { fromLocalInput } from '@/lib/time';
 import { parseDateCell, parseTimeCell, splitTeams, swapDayMonthText } from '@/lib/scheduleParsing';
-import { norm } from '@/pages/matches/lib/pure';
+import { isStageHeader, norm } from '@/pages/matches/lib/pure';
 import { makeSyncKey } from './syncKey';
 import type { GridCell, ParsedScheduleRow, ScheduleParseResult, SheetGrid, SkippedRow } from './types';
 
@@ -27,7 +27,7 @@ function fieldFor(header: string): Field | null {
   if (n === 'tran' || n === 'tran dau') return 'title';
   if (n === 'ngay') return 'date';
   if (n === 'thu') return 'weekday';
-  if (n.startsWith('vong') || n.startsWith('bang')) return 'stage';
+  if (isStageHeader(header)) return 'stage';
   if (n.startsWith('thoi gian ket thuc') || n === 'gio ket thuc') return 'end';
   if (n.startsWith('thoi gian bat dau') || n === 'gio bat dau' || n === 'thoi gian' || n === 'gio') return 'start';
   if (n.startsWith('kenh')) return 'channel';

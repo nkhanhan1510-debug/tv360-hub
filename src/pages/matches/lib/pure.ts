@@ -15,6 +15,20 @@ export const norm = (s: string | null | undefined): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** Sheet header of the round/group column: "Vòng", "Bảng" or "Vòng/Bảng" depending on the tab. */
+export const isStageHeader = (header: string): boolean => /^(vong|bang)/.test(norm(header));
+
+/** Round/group text synced from the Google Sheet ("15", "A2", "League Stage"…), '' when the cell is empty. */
+export function sheetStageName(m: Pick<Match, 'sheetMeta'>): string {
+  const hit = Object.entries(m.sheetMeta ?? {}).find(([k, v]) => isStageHeader(k) && v.trim());
+  return hit ? hit[1].trim() : '';
+}
+
+/** Vòng/Bảng of a match: the one picked on the web wins, otherwise the Sheet value. '' when neither is set. */
+export function stageNameOf(m: Pick<Match, 'stageId' | 'sheetMeta'>, stages: Map<ID, Stage>): string {
+  return (m.stageId && stages.get(m.stageId)?.name) || sheetStageName(m);
+}
+
 /** Key for duplicate detection: competition + local day + participants (unordered) or normalized title. */
 export function matchKeys(m: {
   competitionId: ID;
@@ -62,7 +76,7 @@ export interface SheetLookups {
   adBrandsByMatch?: Map<ID, AdBrand[]>;
 }
 
-export const SHEET_COLUMNS = ['Ngày', 'Thứ', 'Giải đấu', 'Bảng', 'Trận đấu', 'Thời gian', 'Phụ trách', 'Kênh', 'Độc quyền', 'Quảng cáo'] as const;
+export const SHEET_COLUMNS = ['Ngày', 'Thứ', 'Giải đấu', 'Vòng/Bảng', 'Trận đấu', 'Thời gian', 'Phụ trách', 'Kênh', 'Độc quyền', 'Quảng cáo'] as const;
 
 /** Rows in the exact Google Sheet format (Appendix B). */
 export function buildSheetRows(matches: Match[], lk: SheetLookups): Record<string, string>[] {
@@ -75,7 +89,7 @@ export function buildSheetRows(matches: Match[], lk: SheetLookups): Record<strin
         Ngày: formatVN(m.startAt, 'd/M'),
         Thứ: weekdayVN(m.startAt),
         'Giải đấu': [c?.name ?? '', s?.name ?? ''].filter(Boolean).join(' '),
-        Bảng: (m.stageId && lk.stages.get(m.stageId)?.name) || '',
+        'Vòng/Bảng': stageNameOf(m, lk.stages),
         'Trận đấu': m.title,
         'Thời gian': formatVN(m.startAt, 'H:mm'),
         'Phụ trách': (lk.staffByMatch.get(m.id) ?? []).map((id) => lk.staff.get(id)?.displayName ?? '').filter(Boolean).join(', '),
@@ -110,11 +124,12 @@ export function buildICS(matches: Match[], lk: SheetLookups, calName = 'TV360 Sp
   ];
   for (const m of matches) {
     const c = lk.competitions.get(m.competitionId);
-    const stage = m.stageId ? lk.stages.get(m.stageId)?.name : '';
+    const stage = stageNameOf(m, lk.stages);
     const channels = m.channelIds.map((id) => lk.channels.get(id)?.name).filter(Boolean).join(', ');
     const staff = (lk.staffByMatch.get(m.id) ?? []).map((id) => lk.staff.get(id)?.displayName).filter(Boolean).join(', ');
     const desc = [
-      c ? `Giải: ${c.name}${stage ? ` – ${stage}` : ''}` : '',
+      c ? `Giải: ${c.name}` : '',
+      stage ? `Vòng/Bảng: ${stage}` : '',
       channels ? `Kênh: ${channels}` : '',
       staff ? `Phụ trách: ${staff}` : '',
       m.note ? `Ghi chú: ${m.note}` : '',

@@ -9,7 +9,7 @@ import type { ID, Match, MatchPriority, MatchStatus, NewEntity } from '@/types';
 import { MATCH_PRIORITY_LABEL, MATCH_STATUS_LABEL } from '@/types';
 import { TASKS_ENABLED } from '@/lib/features';
 import { assignStaff, checkFor, generateTasksForNewMatch, templatesFor, updateMatch } from '../lib/ops';
-import { findDuplicates, norm } from '../lib/pure';
+import { findDuplicates, norm, sheetStageName } from '../lib/pure';
 import { ChipMulti, ParticipantInput } from './pickers';
 
 export interface MatchFormModalProps {
@@ -390,9 +390,9 @@ export function MatchFormModal({ open, onClose, match, cloneFrom, defaults, onSa
           onChange={(e) => setF((s) => applyCompetition(e.target.value, s))}
         />
         <Select
-          label="Bảng / Vòng / Chặng"
+          label="Vòng/Bảng"
           value={f.stageId}
-          placeholder="— Không —"
+          placeholder={match && sheetStageName(match) ? `Theo Sheet: ${sheetStageName(match)}` : '— Không —'}
           options={seasonStages.map((s) => ({ value: s.id, label: s.name }))}
           onChange={(e) => set('stageId', e.target.value)}
         />

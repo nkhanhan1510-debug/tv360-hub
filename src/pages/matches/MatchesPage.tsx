@@ -34,7 +34,7 @@ import { MultiFilter } from './components/MultiFilter';
 import { MatchAgendaView, MatchMonthView, MatchTableView, MatchWeekView, scopeLabel } from './components/views';
 import { addMonths, applyFilters, monthOf, useMatchFilters, type FlagFilter, type ViewMode } from './lib/filters';
 import { deleteMatches, updateMatch } from './lib/ops';
-import { buildICS, buildSheetRows, SHEET_COLUMNS } from './lib/pure';
+import { buildICS, buildSheetRows, norm, SHEET_COLUMNS, sheetStageName } from './lib/pure';
 import { useMatchData } from './lib/useMatchData';
 import { useMatchAds } from './lib/useMatchAds';
 
@@ -138,8 +138,17 @@ export default function MatchesPage() {
     const byName = new Map<string, string>();
     for (const st of [...stages.values()].filter((s) => seasonIds.has(s.seasonId)).sort((a, b) => a.sortOrder - b.sortOrder)) if (!byName.has(st.name)) byName.set(st.name, st.id);
     for (const id of filters.stage) if (stages.get(id) && ![...byName.values()].includes(id)) byName.set(stages.get(id)!.name, id);
-    return [...byName.entries()].map(([label, value]) => ({ value, label }));
-  }, [stages, seasons, filters.competition, filters.stage]);
+    // rounds/groups that only exist as Sheet text: the text itself is the filter value
+    const known = new Set([...byName.keys()].map(norm));
+    const fromSheet = new Map<string, string>();
+    for (const m of matches) {
+      const name = sheetStageName(m);
+      if (!name || known.has(norm(name)) || fromSheet.has(norm(name))) continue;
+      if (!compIds || compIds.includes(m.competitionId) || filters.stage.includes(name)) fromSheet.set(norm(name), name);
+    }
+    const sheetNames = [...fromSheet.values()].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+    return [...[...byName.entries()].map(([label, value]) => ({ value, label })), ...sheetNames.map((name) => ({ value: name, label: name }))];
+  }, [stages, seasons, matches, filters.competition, filters.stage]);
   const channelOpts = [...channels.values()].filter((c) => c.isActive).sort((a, b) => a.sortOrder - b.sortOrder).map((c) => ({ value: c.id, label: c.name }));
   const staffOpts = [...staff.values()].filter((s) => s.status !== 'left').map((s) => ({ value: s.id, label: s.displayName, color: s.color }));
   const brandOpts = ads.brands.filter((b) => b.isActive || filters.brand.includes(b.id)).map((b) => ({ value: b.id, label: b.name }));
@@ -370,7 +379,7 @@ export default function MatchesPage() {
         <MultiFilter label="Nhãn hàng" options={brandOpts} value={filters.brand} onChange={(v) => setParams({ brand: v })} />
         <MultiFilter label="Môn" options={sportOpts} value={filters.sport} onChange={(v) => setParams({ sport: v })} />
         <MultiFilter label="Giải" options={compOpts} value={filters.competition} onChange={(v) => setParams({ competition: v })} />
-        <MultiFilter label="Bảng / Vòng" options={stageOpts} value={filters.stage} onChange={(v) => setParams({ stage: v })} />
+        <MultiFilter label="Vòng/Bảng" options={stageOpts} value={filters.stage} onChange={(v) => setParams({ stage: v })} />
         <MultiFilter label="Kênh" options={channelOpts} value={filters.channel} onChange={(v) => setParams({ channel: v })} />
         <MultiFilter label="Phụ trách" options={staffOpts} value={filters.staff} onChange={(v) => setParams({ staff: v })} />
         <MultiFilter label="Trạng thái" options={statusOpts} value={filters.status} onChange={(v) => setParams({ status: v })} />

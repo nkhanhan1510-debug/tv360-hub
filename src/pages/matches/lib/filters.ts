@@ -4,7 +4,7 @@ import { addDaysStr, dayRange, fromLocalInput, localDateStr, matchWeekRange, wee
 import type { Competition, ID, Match, Stage } from '@/types';
 import type { MatchMeta } from './useMatchData';
 import { sortHotFirstWithinDay, isHot } from '@/features/highlights';
-import { norm } from './pure';
+import { norm, stageNameOf } from './pure';
 
 export type ViewMode = 'table' | 'week' | 'month' | 'agenda';
 export type FlagFilter = 'unassigned' | 'understaffed' | 'conflict' | 'overridden';
@@ -175,9 +175,9 @@ export function applyFilters(matches: Match[], f: MatchFilters, deps: FilterDeps
       if (!has(f.competition, m.competitionId)) return false;
       if (!has(f.sport, comp?.sportId)) return false;
       if (f.stage.length) {
-        const st = m.stageId ? deps.stages.get(m.stageId) : undefined;
-        // match by id or by stage name (stage names repeat across seasons)
-        if (!st || !(f.stage.includes(st.id) || f.stage.some((x) => norm(deps.stages.get(x)?.name ?? x) === norm(st.name)))) return false;
+        // filter values are stage ids or Sheet texts; compare by name (names repeat across seasons)
+        const name = norm(stageNameOf(m, deps.stages));
+        if (!name || !f.stage.some((x) => norm(deps.stages.get(x)?.name ?? x) === name)) return false;
       }
       if (f.channel.length && !m.channelIds.some((c) => f.channel.includes(c))) return false;
       if (!has(f.status, m.status)) return false;
@@ -193,7 +193,7 @@ export function applyFilters(matches: Match[], f: MatchFilters, deps: FilterDeps
             m.title,
             comp?.name,
             comp?.shortName,
-            m.stageId ? deps.stages.get(m.stageId)?.name : '',
+            stageNameOf(m, deps.stages),
             m.note,
             ...m.channelIds.map((c) => deps.channelNames.get(c)),
             ...(meta?.staffIds ?? []).map((s) => deps.staffNames.get(s)),
