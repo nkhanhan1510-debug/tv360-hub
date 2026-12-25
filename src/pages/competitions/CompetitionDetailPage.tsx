@@ -18,6 +18,7 @@ import { TemplatesPanel } from './components/TemplatesPanel';
 import { MembersPanel } from './components/MembersPanel';
 import { HistoryPanel } from './components/HistoryPanel';
 import { contrastText } from './lib/helpers';
+import { sheetStageName } from '@/pages/matches/lib/pure';
 import { MatchTitle } from '@/features/teamLogos';
 
 type TabKey = 'overview' | 'schedule' | 'assets' | 'seasons' | 'templates' | 'members' | 'history';
@@ -200,7 +201,7 @@ function MatchRow({ m, staffIds }: { m: Match; staffIds: string[] }) {
           </span>
         )}
       </TD>
-      <TD>{stage?.name ?? <span className="text-fg-muted">—</span>}</TD>
+      <TD>{stage?.name || sheetStageName(m) || <span className="text-fg-muted">—</span>}</TD>
       <TD>
         <div className="flex -space-x-1">
           {staffIds.length ? staffIds.map((s) => <StaffAvatar key={s} staffId={s} size="xs" />) : <Badge variant="warning">Chưa phân công</Badge>}
@@ -230,7 +231,7 @@ function MatchTable({ matches }: { matches: Match[] }) {
         <TR>
           <TH>Thời gian</TH>
           <TH>Trận / sự kiện</TH>
-          <TH>Bảng / vòng</TH>
+          <TH className="whitespace-nowrap">Vòng/Bảng</TH>
           <TH>Phụ trách</TH>
           <TH>Trạng thái</TH>
         </TR>
