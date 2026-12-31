@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FlaskConical, LogIn } from 'lucide-react';
 import { Badge, Button, Card, Input } from '@/components/ui';
 import { StaffAvatar } from '@/components/shared';
+import { Tv360Logo } from '@/components/shared/Tv360Logo';
 import { useCollection } from '@/data/store';
 import { SYSTEM_ROLE_LABEL } from '@/types';
 import { useAuth } from './AuthContext';
@@ -9,7 +10,7 @@ import { useAuth } from './AuthContext';
 function Brand() {
   return (
     <div className="mb-6 flex flex-col items-center gap-2 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-base font-bold text-white">360</div>
+      <Tv360Logo size="lg" />
       <h1 className="text-xl font-bold">TV360 Sports Content Hub</h1>
       <p className="text-sm text-fg-muted">Quản lý lịch trực, phân công & sản xuất nội dung Thể thao</p>
     </div>
