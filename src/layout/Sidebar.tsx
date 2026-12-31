@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useAuth } from '@/auth/AuthContext';
+import { Tv360Logo } from '@/components/shared/Tv360Logo';
 import { NAV } from './nav';
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -16,7 +17,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         )}
       >
         <div className="flex h-14 items-center gap-2 border-b border-border px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-white">360</div>
+          <Tv360Logo />
           <div className="min-w-0 flex-1 leading-tight">
             <div className="text-sm font-bold">TV360 Sports</div>
             <div className="text-[11px] text-fg-muted">Content Hub</div>
